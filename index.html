@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141012">
+  <meta name="description" content="Cruza quince habitaciones de lava y escapa con la princesa en este juego de plataformas 2D.">
+  <title>Príncipe de Brasas</title>
+  <link rel="stylesheet" href="estilo.css">
+  <script src="guardianes.js" defer></script>
+  <script src="juego.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <div class="brand">
+        <span class="crest" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5c.5 4.6 5.1 5.4 5.1 9.2 0 2.8-1.8 4.7-4 5.4 1-1.7.7-3.3-1.1-5.2.1 2.5-2.4 3.2-2.4 5.3-2.2-.8-3.7-2.7-3.7-5 0-3 3-5.8 6.1-9.7Z" fill="currentColor"/><path d="M7 20h10" stroke="currentColor" stroke-width="1.5"/></svg></span>
+        <span>Príncipe de Brasas</span>
+      </div>
+      <div class="top-actions">
+        <button id="sound" class="icon-button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/><path class="sound-on" d="M15 9c2 1.5 2 4.5 0 6m3-9c3.5 3 3.5 9 0 12"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="layout">
+      <section class="game" id="game" aria-label="Juego de plataformas">
+        <div class="game-hud">
+          <div class="room-hud"><span class="spark" aria-hidden="true"></span><span>Habitación <b id="room-count">01</b> <span class="hud-dim">/ 15</span></span></div>
+          <div class="game-stats">
+            <span id="health" role="img" aria-label="3 de 3 vidas"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 2.4 8.5C-.6 5.5 3.8 1.6 6.4 4.2L8 5.7l1.6-1.5c2.6-2.6 7 1.3 4 4.3Z"/></svg><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 2.4 8.5C-.6 5.5 3.8 1.6 6.4 4.2L8 5.7l1.6-1.5c2.6-2.6 7 1.3 4 4.3Z"/></svg><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 2.4 8.5C-.6 5.5 3.8 1.6 6.4 4.2L8 5.7l1.6-1.5c2.6-2.6 7 1.3 4 4.3Z"/></svg></span>
+            <span title="Tiempo de juego"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M10 2.5h4"/></svg><span id="clock">00:00</span></span>
+            <span title="Reintentos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 13a6 6 0 1 1 12 0v3l-3 1v3H9v-3l-3-1v-3Z"/><path d="M9 13h1m4 0h1"/></svg><span id="falls">0</span></span>
+            <button id="fullscreen" class="icon-button fullscreen" aria-label="Pantalla completa" aria-pressed="false" title="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg></button>
+            <button id="pause" class="icon-button pause" aria-label="Pausar" title="Pausa (Esc)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg></button>
+          </div>
+        </div>
+        <div class="playfield">
+          <div class="screen">
+            <canvas id="canvas" width="960" height="520" aria-label="El príncipe debe saltar entre plataformas y llegar a la puerta de la derecha." tabindex="0"></canvas>
+            <div class="boss-hud" id="boss-hud" hidden>
+              <strong id="boss-name"></strong>
+              <div id="boss-bar" role="progressbar" aria-valuemin="0"><span id="boss-fill"></span></div>
+            </div>
+            <button id="skip-scene" class="skip-scene" type="button" hidden>Saltar escena <span aria-hidden="true">↠</span></button>
+            <div class="room-card" id="room-card" hidden>
+              <span id="transition-id"></span><strong id="transition-name"></strong>
+            </div>
+            <div class="retreat" id="overlay">
+              <div class="overlay-content">
+                <span class="emblem" id="emblem" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2 38 20 20 38 2 20Z" fill="none" stroke="currentColor" opacity=".46"/><path d="m11 16 5 4 4-8 4 8 5-4-2 10H13Zm3 13h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <h1 id="overlay-title">Príncipe <em>de Brasas</em></h1>
+                <p id="overlay-text">Salta sobre la lava, vence a los guardianes y escapa con la princesa.</p>
+                <button id="primary" class="primary" type="button">Jugar <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+                <button id="secondary" class="secondary" hidden type="button"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="controls">
+          <span><kbd>←</kbd> <kbd>→</kbd> Mover</span>
+          <span><kbd>Espacio</kbd> Saltar (×2)</span>
+          <span><kbd>F</kbd> Disparar</span>
+          <button id="weapon" class="weapon" type="button"><kbd>Q</kbd> <span id="weapon-name">Brasas</span></button>
+          <span><kbd>R</kbd> Reintentar</span>
+          <span><kbd>Esc</kbd> Pausa</span>
+        </div>
+        <div class="touch-controls" aria-label="Controles táctiles">
+          <div class="touch-move"><button type="button" data-input="left" aria-label="Izquierda">←</button><button type="button" data-input="right" aria-label="Derecha">→</button></div>
+          <div class="touch-actions">
+            <button type="button" id="touch-weapon" aria-label="Cambiar arma">Brasas</button>
+            <button type="button" data-input="jump">Saltar</button>
+            <button type="button" data-input="fire">Disparar</button>
+          </div>
+        </div>
+      </section>
+      <aside class="atlas" aria-label="Mapa de habitaciones">
+        <div class="atlas-head">
+          <span class="atlas-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/></svg></span>
+          <h2>Habitaciones</h2>
+        </div>
+        <div class="atlas-progress">
+          <span>Superadas</span><strong id="progress-label">0 / 15</strong>
+        </div>
+        <div class="progress-track" id="progress-track" role="progressbar" aria-label="Habitaciones superadas" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><span id="progress-fill"></span></div>
+        <div class="room-grid" id="room-grid" aria-label="Elegir una habitación desbloqueada"></div>
+        <div class="atlas-detail">
+          <p id="difficulty"><span aria-hidden="true"></span> Fácil</p>
+          <h3 id="detail-name">La celda</h3>
+          <p id="detail-hint">Vuelve a pulsar salto en el aire para dar un segundo impulso.</p>
+        </div>
+      </aside>
+    </div>
+    <p id="announcement" role="status" class="visually-hidden"></p>
+  </main>
+</body>
+</html>
