@@ -342,7 +342,7 @@ function beginArrival() {
   overlay(null);
   clearInput();
   setPhase("arrival");
-  $("announcement").textContent = "Prólogo. La princesa, cautiva en la isla, envía un mensaje al príncipe.";
+  $("announcement").textContent = "Prólogo. El príncipe y su novia están juntos cuando una gárgola se la lleva. El príncipe corre a buscarla.";
   playSceneNotes([174.61, 220, 261.63]);
   canvas.focus({ preventScroll: true });
 }
@@ -357,7 +357,7 @@ function skipScene() {
 
 function beginEnding() {
   setPhase("ending");
-  $("announcement").textContent = "Final. El príncipe abre la celda de la princesa y los dos escapan juntos.";
+  $("announcement").textContent = "Final. El príncipe rescata a la princesa y los dos vuelven felices a su casa.";
   playSceneNotes([196, 246.94, 293.66]);
 }
 
@@ -679,9 +679,6 @@ for (const button of touchButtons) {
 // Ilustración del escenario y los personajes.
 const backdrop = new Image();
 backdrop.src = "mazmorra.png";
-const princeFace = new Image();
-princeFace.src = "cara-principe.png";
-const faceOutline = new Path2D("M 26 40 C 24 32 30 24 43 13 C 48 8 67 8 78 7 C 98 4 116 9 134 10 C 147 11 153 19 155 33 C 160 37 170 42 171 54 C 173 64 166 74 166 82 C 165 92 165 104 167 114 C 170 125 158 136 143 138 C 126 140 106 135 94 130 C 80 125 72 121 57 117 C 47 114 43 108 36 102 C 29 96 24 92 17 85 C 9 76 10 64 13 57 C 16 51 21 48 26 40 Z");
 const embers = Array.from({ length: 66 }, (_, i) => ({
   x: (i * 563.3) % W, y: (i * 213.7) % 276, speed: 14 + i % 7 * 5, size: 1 + i % 3
 }));
@@ -853,21 +850,23 @@ function drawDoor(x, y, open, entrance = false, glow = true) {
   }
   rect(x - 29, y - 2, 58, 3, entrance ? "#77717a" : "#bd8a70");
 }
-function sprite(x, y, face, mode, stride, princess = false, reach = 0) {
+function sprite(x, y, face, mode, stride, princess = false, reach = 0, smile = false) {
   ctx.save();
   const air = mode === "air";
-  const walking = mode === "walk";
+  const running = mode === "run";
+  const walking = mode === "walk" || running;
   const frame = walking ? Math.sin(stride) : 0;
   const sway = motion.matches ? 0 : Math.sin(time * 8 + x * .02);
-  ctx.translate(Math.round(x), Math.round(y - (walking ? Math.abs(frame) * 2 : 0)));
+  ctx.translate(Math.round(x), Math.round(y - Math.abs(frame) * (running ? 4 : 2)));
   ctx.scale(face, 1);
+  if (running) ctx.rotate(.13);
   const edge = "#291a28";
   const skin = princess ? "#ffd2a0" : "#f2bc92";
   const hair = princess ? "#c88052" : "#593840";
   const cape = princess ? "#9c4060" : "#ae4051";
   const garment = princess ? "#e17b9a" : "#46969c";
   const shine = princess ? "#ffc4bd" : "#83c3b2";
-  const leg = walking ? Math.round(frame * 6) : air ? 5 : 0;
+  const leg = walking ? Math.round(frame * (running ? 9 : 6)) : air ? 5 : 0;
   if (princess) {
     poly([[-9,-22],[-5,-28],[7,-23],[13,0],[-13,0]], edge);
     poly([[-6,-23],[6,-22],[10,-2],[-10,-2]], garment);
@@ -908,20 +907,16 @@ function sprite(x, y, face, mode, stride, princess = false, reach = 0) {
     rect(-8, -38, 5, 15, hair);
     rect(-8, -34, 2, 11, "#e8aa6f");
   }
-  if (!princess && princeFace.naturalWidth) {
-    ctx.save();
-    ctx.translate(-16, -47);
-    ctx.scale(34 / princeFace.naturalWidth, 28 / princeFace.naturalHeight);
-    ctx.clip(faceOutline);
-    ctx.drawImage(princeFace, 0, 0);
-    ctx.restore();
-  } else {
-    rect(-7, -42, 16, 16, edge);
-    rect(-5, -41, 12, 13, hair);
-    rect(-2, -37, 9, 9, skin);
-    rect(-1, -30, 5, 4, skin);
-    rect(4, -34, 2, 2, "#382432");
-  }
+  poly([[-8,-41],[-4,-44],[5,-43],[9,-39],[9,-35],[11,-32],[8,-27],[1,-25],[-7,-27]], edge);
+  poly([[-5,-38],[5,-40],[7,-37],[7,-34],[9,-32],[6,-31],[6,-28],[1,-27],[-4,-30]], skin);
+  poly([[-7,-41],[4,-42],[7,-39],[2,-39],[-2,-36],[-3,-32],[-7,-33]], hair);
+  rect(-5, -40, 7, 1, princess ? "#eca570" : "#976353");
+  rect(-4, -34, 3, 3, skin);
+  rect(-1, -31, 4, 2, princess ? "#e59d80" : "#d58f6b");
+  rect(3, -36, 3, 1, hair);
+  rect(4, -34, 2, 2, "#382432");
+  if (smile) trace([[2,-30],[3,-29],[5,-30]], "#773e48", 1);
+  else rect(3, -29, 2, 1, "#93575b");
   rect(-6, -43, 13, 4, "#e8aa53");
   rect(-7, -46, 3, 5, "#ffdb85");
   rect(-1, -48, 3, 7, "#ffdb85");
@@ -1003,21 +998,20 @@ function hills(offset, bottom, color, points) {
 }
 const CINEMATIC_LENGTH = 60;
 const HARBOR_ARRIVAL_LENGTH = 12;
-const EXTERIOR_LENGTH = 8;
 const passage = (elapsed, start, end) => ease((elapsed - start) / (end - start));
 
 const sceneNotes = {
   arrival: [
     [6, [196, 246.94, 293.66]],
-    [15, [261.63, 329.63, 392]],
-    [23, [130.81, 174.61, 220]],
-    [32, [146.83, 196, 261.63]],
+    [13, [164.81, 130.81, 98]],
+    [19, [130.81, 146.83, 174.61]],
+    [29, [146.83, 196, 261.63]],
     [46, [164.81, 220, 293.66]],
     [55, [130.81, 164.81, 220]]
   ],
   ending: [
     [6, [196, 261.63, 329.63]],
-    [13, [261.63, 329.63, 392, 523.25]],
+    [8, [261.63, 329.63, 392, 523.25]],
     [21, [293.66, 349.23, 440]],
     [39, [261.63, 329.63, 440]],
     [51, [349.23, 440, 523.25, 698.46]]
@@ -1111,12 +1105,10 @@ function drawSmoke(x, y, t) {
   ctx.restore();
 }
 
-function exterior(elapsed) {
-  const t = motion.matches ? 0 : elapsed;
-  const near = 1 - passage(elapsed, 4.4, 7.6);
-  sceneCamera(1 + .18 * near, 320 + (1 - near) * 160, 340);
-  shade("#38233d", "#ee956d", 0, 399);
-  wash(728, 216, 233, "#ff9a6685");
+function drawHomeExterior(t, doorOpen, dusk) {
+  const sky = dusk ? "#4c2b43" : "#4b5c78";
+  shade(sky, dusk ? "#ee956d" : "#f4bd86", 0, 399);
+  wash(728, 216, 233, "#ffb36b85");
   ctx.fillStyle = "#ffd395";
   ctx.beginPath();
   ctx.arc(728, 216, 58, 0, Math.PI * 2);
@@ -1171,26 +1163,13 @@ function exterior(elapsed) {
     rect(x + 14, 286, 3, 31, "#55383e");
     rect(x + 3, 299, 25, 3, "#55383e");
   }
-  const opening = passage(elapsed, .45, 1.55) * (1 - passage(elapsed, 3.75, 5.0));
-  drawDoor(179, 416, opening, false, true);
-  drawBirds(elapsed, 492, 163);
-
-  const first = 179 + 142 * passage(elapsed, 1.15, 3.12) + 448 * passage(elapsed, 4.32, 7.95);
-  const second = 179 + 106 * passage(elapsed, 1.85, 3.54) + 451 * passage(elapsed, 4.45, 7.99);
-  const looksBack = elapsed >= 3.12 && elapsed < 4.32;
-  ctx.globalAlpha = passage(elapsed, 1.12, 1.62);
-  sprite(first, 419, looksBack ? -1 : 1, looksBack ? "rest" : "walk", first / 6.2);
-  ctx.globalAlpha = passage(elapsed, 1.8, 2.35);
-  sprite(second, 419, 1, elapsed >= 3.54 && elapsed < 4.45 ? "rest" : "walk", second / 6.2, true);
-  ctx.globalAlpha = 1;
+  drawDoor(179, 416, doorOpen);
+  drawBirds(t % 18, 492, 163);
   for (let i = 0; i < 21; i++) {
     const x = (i * 223.5 + Math.sin(t + i) * 12) % W;
     const y = 408 - (i * 29.3 + t * (5 + i % 4)) % 148;
     rect(x, y, 2, 2, i % 3 ? "#efb98399" : "#ffdc92");
   }
-  ctx.restore();
-  sceneFinish(Math.max(1 - passage(elapsed, 0, .95), passage(elapsed, 7.35, EXTERIOR_LENGTH)));
-  sceneCaption("Juntos, al fin.", 113, passage(elapsed, 3.12, 3.78) * (1 - passage(elapsed, 5.4, 6.15)));
 }
 
 function drawIsland(elapsed, arriving, showCaption = true) {
@@ -1337,7 +1316,7 @@ function drawLanding(elapsed, boatX, boatY) {
     const x = 466 + 302 * passage(elapsed, landed, 9.64) + 30 * passage(elapsed, 10.46, 11.63);
     const waiting = elapsed >= 9.64 && elapsed < 10.46;
     ctx.globalAlpha = 1 - passage(elapsed, 11.08, 11.63);
-    sprite(x, harborPath(x), 1, waiting ? "rest" : "walk", x / 6.2);
+    sprite(x, harborPath(x), 1, waiting ? "rest" : "run", x / 4.2);
     ctx.globalAlpha = 1;
   }
 }
@@ -1351,13 +1330,13 @@ function drawDeparture(elapsed, boatX, boatY, princess) {
   ctx.globalAlpha = passage(local, .28, 1.03);
   if (local < boarding) {
     const x = mix(798, 463, passage(local, .54, boarding));
-    sprite(x, harborPath(x), -1, "walk", x / 6.2, princess);
+    sprite(x, harborPath(x), -1, "walk", x / 6.2, princess, 0, true);
   } else if (local < aboard) {
     const hop = clamp((local - boarding) / (aboard - boarding), 0, 1);
     const y = mix(392, boatY - 10, hop) - Math.sin(hop * Math.PI) * 27;
-    sprite(mix(463, boatX + seat, hop), y, -1, "air", 0, princess);
+    sprite(mix(463, boatX + seat, hop), y, -1, "air", 0, princess, 0, true);
   } else {
-    sprite(boatX + seat, boatY - 10, -1, "rest", 0, princess);
+    sprite(boatX + seat, boatY - 10, -1, "rest", 0, princess, 0, true);
   }
   ctx.globalAlpha = 1;
 }
@@ -1395,28 +1374,108 @@ function timedCaption(text, t, start, end) {
   if (opacity > 0) sceneCaption(text, 88, opacity);
 }
 
-function drawMessenger(x, y, t, letter) {
-  const wing = motion.matches ? 0 : Math.sin(t * 19) * 9;
-  poly([[x - 13, y + 3], [x - 5, y - 2], [x, y - 7 - wing], [x + 4, y - 2],
-    [x + 11, y - 3], [x + 7, y + 3], [x, y + 5]], "#e1c4ab");
-  poly([[x - 3, y], [x - 9, y - 2 - wing], [x, y - 7 - wing], [x + 4, y - 2]], "#fff0ce");
-  if (letter) {
-    rect(x - 1, y + 4, 8, 6, "#f5d5a5");
-    rect(x + 2, y + 7, 2, 2, "#a44257");
-  }
+function storySprite(x, y, size, face, mode, stride, princess, reach, smile) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  sprite(0, 0, face, mode, stride, princess, reach, smile);
+  ctx.restore();
 }
 
-function drawRoyalCell(t, rescue) {
-  const duration = rescue ? 19 : 22;
+function drawStoryGargoyle(x, y, size, age, carrying) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  wash(0, 1, 84, "#a491e04d");
+  drawGargoyle(metal("#61567b", "#d4c3f6"), "#e7d0ff", motion.matches ? 0 : age, .3);
+  if (carrying) {
+    sprite(-38, 42, -1, "air", 0, true, .5);
+    trace([[-17, 7], [-22, 18], [-37, 21]], "#252033", 9);
+    trace([[-17, 6], [-22, 17], [-37, 20]], "#9082a8", 4);
+    trace([[-37, 20], [-40, 23], [-43, 21]], "#bfb1d2", 2);
+  }
+  ctx.restore();
+}
+
+function drawAbduction(t) {
+  const approach = passage(t, 1.5, 6.7);
+  const descend = passage(t, 9.7, 15.8);
+  const escape = passage(t, 16, 23);
+  const chase = passage(t, 18.5, 26.4);
+  const guardX = mix(907, 525, descend) + 480 * escape;
+  const guardY = mix(119, 365, descend) - 207 * escape;
+  const hurry = t >= 18.5;
+  const anxious = passage(t, 12, 14.8);
+  const princeX = mix(252, 415, approach) - 30 * anxious + 559 * chase;
+  const princessX = mix(312, 477, approach);
+  const bond = passage(t, 6, 8.3) * (1 - passage(t, 11, 12));
+  const camera = passage(t, 16.3, 25);
+  sceneCamera(1.17, 505 + camera * 143, 326);
+  drawHomeExterior(motion.matches ? 0 : t, 0, true);
+
+  if (t < 15.8) {
+    ellipse(princessX, 421, 22, 4, "#311e2e8c");
+    const alert = t >= 12;
+    storySprite(princessX, 418, 1.38, alert || approach < 1 ? 1 : -1,
+      approach < 1 ? "walk" : "rest", princessX / 5, true, alert ? .62 : bond * .6, !alert);
+  }
+  ellipse(princeX, 421, 23, 4, "#311e2e8c");
+  storySprite(princeX, 418, 1.38, 1, hurry ? "run" : approach < 1 ? "walk" : "rest",
+    hurry ? t * 19 : princeX / 5, false, t >= 15.8 && !hurry ? .62 : bond * .6, t < 12);
+  if (t >= 9.7) {
+    const size = mix(.64, 1.42, descend) - .42 * escape;
+    drawStoryGargoyle(guardX, guardY, size, t, t >= 15.8);
+  }
+  ctx.restore();
+
+  sceneFinish(Math.max(1 - passage(t, 0, 1.1), passage(t, 25, 26)));
+  timedCaption("Una tarde juntos, frente a su casa.", t, 1.5, 8.5);
+  timedCaption("¡Una gárgola se lleva a la princesa!", t, 14.8, 19.2);
+  timedCaption("¡Voy a buscarte!", t, 20, 25.3);
+}
+
+function drawPursuit(t) {
+  const ambient = motion.matches ? 0 : t;
+  shade("#282c48", "#bd756d", 0, 379);
+  wash(710, 183, 162, "#ffc09566");
+  ellipse(710, 183, 34, 34, "#ffd49b");
+  hills(0, 437, "#5a465f", [[0, 343], [183, 251], [300, 310], [451, 286], [656, 329], [792, 278], [960, 304]]);
+  shade("#4a506e", "#292b48", 349, H - 349);
+  for (let i = 0; i < 29; i++) {
+    rect((i * 193 + ambient * 24) % W, 359 + i * 19 % 158, 19 + i % 5 * 9, 2, "#efb3a76a");
+  }
+  drawWall(0, 410, 452, H, themes[1]);
+  drawWall(572, 410, W - 572, H, themes[1]);
+  for (const x of [115, 322, 623, 829]) {
+    rect(x, 380, 6, 31, "#66444f");
+    rect(x - 3, 377, 12, 5, "#a37370");
+  }
+  const flight = passage(t, 0, 14);
+  drawStoryGargoyle(mix(590, 997, flight), mix(205, 137, flight) + Math.sin(ambient * 2) * 8, .74, t, true);
+  const princeX = 162 + clamp(t / 14, 0, 1) * 769;
+  const jumping = princeX > 426 && princeX < 599;
+  const jump = jumping ? Math.sin((princeX - 426) / 173 * Math.PI) * 69 : 0;
+  if (!motion.matches && !jumping) {
+    for (let i = 0; i < 4; i++) {
+      rect(princeX - 23 - (t * 76 + i * 11) % 46, 404 - i * 2, 3 + i, 2, "#d29a8891");
+    }
+  }
+  storySprite(princeX, 409 - jump, 1.42, 1, jumping ? "air" : "run", t * 19, false, 0, false);
+
+  sceneFinish(Math.max(1 - passage(t, 0, 1), passage(t, 13, 14)));
+  timedCaption("El príncipe corre tras ella hacia el puerto.", t, 1.1, 7.3);
+  timedCaption("La gárgola vuela hacia la Isla de las Brasas.", t, 8.2, 13.8);
+}
+
+function drawRoyalCell(t) {
   const theme = themes[3];
-  const opening = rescue ? passage(t, 3.4, 6.5) : 0;
-  const leave = rescue ? passage(t, 15, 18.6) : 0;
-  const meets = rescue ? passage(t, 7, 12) : 0;
-  const toWindow = passage(t, 3.2, 10.1);
-  const princessX = rescue ? mix(649 - 61 * meets, 326, leave) : 472 + 213 * toWindow;
+  const opening = passage(t, 3.4, 6.5);
+  const leave = passage(t, 15, 18.6);
+  const meets = passage(t, 7, 12);
+  const princessX = mix(649 - 68 * meets, 326, leave);
   const princeX = mix(350 + 198 * meets, 304, leave);
-  const camera = rescue ? passage(t, 6.2, 12.5) : toWindow;
-  sceneCamera(1 + .23 * camera, rescue ? 520 : 540 + camera * 124, 315);
+  const camera = passage(t, 6.2, 12.5);
+  sceneCamera(1 + .23 * camera, 520, 315);
 
   shade("#151321", "#403040");
   for (let y = 0, row = 0; y < 406; y += 37, row++) {
@@ -1440,44 +1499,26 @@ function drawRoyalCell(t, rescue) {
   torch(396, 279);
   torch(766, 279);
 
-  const leaving = leave > 0 && leave < 1;
+  const walking = (leave > 0 && leave < 1) || (meets > 0 && meets < 1);
   const reunion = passage(t, 10.4, 12.2) * (1 - passage(t, 14.2, 15));
-  const signal = passage(t, 10.5, 12.7) * (1 - passage(t, 15, 17));
-  if (rescue && opening > 0) {
+  if (opening > 0) {
     ctx.globalAlpha = passage(t, 5, 7) * (1 - passage(t, 18.3, 19));
-    sprite(princeX, 408, leaving ? -1 : 1, leaving || (meets > 0 && meets < 1) ? "walk" : "rest", princeX / 5, false, reunion);
+    sprite(princeX, 408, leave > 0 ? -1 : 1, walking ? "walk" : "rest", princeX / 5, false, reunion, meets > .5);
     ctx.globalAlpha = 1;
   }
-  sprite(princessX, 408, rescue ? -1 : 1,
-    leaving || (rescue ? meets > 0 && meets < 1 : toWindow > 0 && toWindow < 1) ? "walk" : "rest",
-    princessX / 5, true, rescue ? reunion : signal);
-
-  if (!rescue && t >= 10.1) {
-    const flight = passage(t, 14.2, 19.8);
-    const x = mix(711, 954, flight);
-    const y = 368 - 189 * Math.sin(flight * Math.PI * .72);
-    drawMessenger(x, y, t, t >= 13);
-  }
+  sprite(princessX, 408, -1, walking ? "walk" : "rest", princessX / 5, true, reunion, meets > .5);
 
   ctx.restore();
-  sceneFinish(Math.max(1 - passage(t, 0, 1.2), passage(t, duration - 1.1, duration)));
-  if (rescue) {
-    timedCaption("Por fin se abre la celda.", t, 3.5, 9.5);
-    timedCaption("Volvamos a casa.", t, 11.6, 17);
-  } else {
-    timedCaption("La princesa está presa en la isla.", t, 1.7, 7.8);
-    timedCaption("Una carta cruza los barrotes.", t, 13.5, 20.7);
-  }
+  sceneFinish(Math.max(1 - passage(t, 0, 1.2), passage(t, 17.9, 19)));
+  timedCaption("Por fin, juntos.", t, 8, 17.8);
 }
 
-function drawCrossing(t, ending, caption = true) {
-  const duration = ending ? 12 : 14;
-  const move = motion.matches || !caption ? 0 : t;
-  const travel = passage(t, 0, duration);
-  const sunX = ending ? 746 : 242;
-  shade(ending ? "#4c395e" : "#1d2b48", ending ? "#f5a982" : "#b57f79", 0, 350);
-  wash(sunX, 184, 197, ending ? "#ffae6c9e" : "#b5d3ec54");
-  ellipse(sunX, 184, 36, 36, ending ? "#ffe8ad" : "#ffe5d4");
+function drawCrossing(t) {
+  const move = motion.matches ? 0 : t;
+  const travel = passage(t, 0, 12);
+  shade("#4c395e", "#f5a982", 0, 350);
+  wash(746, 184, 197, "#ffae6c9e");
+  ellipse(746, 184, 36, 36, "#ffe8ad");
   for (let i = 0; i < 13; i++) {
     const x = (i * 91 + move * 4) % (W + 90) - 70;
     rect(x, 105 + i * 19 % 164, 40 + i % 4 * 19, 3, "#fce0c44a");
@@ -1490,45 +1531,111 @@ function drawCrossing(t, ending, caption = true) {
     rect(x, y, 11 + i % 8 * 5, 2, i % 3 ? "#96b6ce64" : "#ffd3aa86");
   }
 
-  const boatX = mix(408, 493, travel);
+  const boatX = mix(555, 290, travel);
   const boatY = 438 + Math.sin(move * 2.8) * 3;
-  const turn = ending ? -1 : 1;
-  drawWake(boatX, boatY, turn, .68, move);
+  drawWake(boatX, boatY, -1, .68, move);
   ctx.save();
   ctx.translate(boatX, boatY);
   ctx.scale(1.7, 1.7);
-  const receive = passage(t, 5.2, 7.6) * (1 - passage(t, 9.3, 11.5));
-  sprite(ending ? 8 : -21, -11, ending ? 1 : -1, "rest", 0, false, ending ? 0 : receive);
-  if (ending) {
-    const wave = passage(t, 2.6, 4) * (1 - passage(t, 6.3, 8));
-    sprite(34, -11, t < 8 ? -1 : 1, "rest", 0, true, wave);
-  } else {
-    const arrive = passage(t, .8, 7.8);
-    const flyOff = passage(t, 8.6, 13.2);
-    drawMessenger(mix(-205, -32, arrive) - flyOff * 180,
-      mix(-116, -44, arrive) - flyOff * 84 + Math.sin(move * 3) * (1 - arrive) * 8, t, t < 7.8);
-    if (t >= 7.8) rect(-36, -34, 7, 5, "#f7daa8");
-  }
-  drawBoat(0, 0, turn, move);
+  const wave = passage(t, 2.6, 4) * (1 - passage(t, 6.3, 8));
+  sprite(8, -11, t < 8 ? 1 : -1, "rest", 0, false, wave * .22, true);
+  sprite(35, -11, -1, "rest", 0, true, wave * .5, true);
+  drawBoat(0, 0, -1, move);
   ctx.restore();
 
-  sceneFinish(caption ? Math.max(1 - passage(t, 0, 1), ending ? 0 : passage(t, 13, 14)) : 0);
-  if (caption) {
-    if (ending) timedCaption("Amanece. Ya sois libres.", t, 3, 11.4);
-    else timedCaption("El príncipe recibe su mensaje.", t, 7.5, 12.9);
+  sceneFinish(Math.max(1 - passage(t, 0, 1), passage(t, 11, 12)));
+  timedCaption("Juntos, rumbo a casa.", t, 2, 10.8);
+}
+
+function drawHomecoming(t) {
+  const walk = passage(t, .3, 8.1);
+  const door = passage(t, 7.5, 10.6);
+  const inside = passage(t, 9.1, 13.5);
+  const princeX = mix(722, 203, walk) - 25 * inside;
+  const princessX = mix(763, 239, walk) - 60 * inside;
+  const walking = walk < 1 || inside > 0;
+  sceneCamera(1.18, mix(574, 353, walk), 325);
+  drawHomeExterior(motion.matches ? 0 : t, door, false);
+  ctx.globalAlpha = 1 - passage(t, 11.4, 12.65);
+  storySprite(princeX, 418, 1.43, walking ? -1 : 1, walking ? "walk" : "rest",
+    princeX / 5, false, walking ? 0 : .54, true);
+  ctx.globalAlpha = 1 - passage(t, 12.5, 13.65);
+  storySprite(princessX, 418, 1.43, -1, walking ? "walk" : "rest", princessX / 5, true, .5, true);
+  ctx.restore();
+
+  sceneFinish(Math.max(1 - passage(t, 0, 1), passage(t, 13.2, 14)));
+  timedCaption("¡Por fin en casa!", t, 5.2, 12.6);
+}
+
+function drawHomeInterior(t, caption) {
+  const flicker = motion.matches || !caption ? 0 : Math.sin(t * 11) * 6;
+  shade("#392940", "#7d484d");
+  for (let y = 124; y < 398; y += 37) {
+    rect(0, y, W, 2, "#5e3a43");
+    rect(0, y + 2, W, 1, "#935858");
   }
+  for (const x of [70, 418, 872]) {
+    rect(x, 0, 28, 401, "#54343d");
+    rect(x + 4, 0, 4, 401, "#8c594f");
+  }
+  rect(0, 399, W, H - 399, "#56363d");
+  for (let y = 401; y < H; y += 22) {
+    rect(0, y, W, 2, "#362733");
+    rect(0, y + 2, W, 1, "#a46756");
+  }
+
+  arch(125, 373, 226, 189, "#422e3e");
+  arch(145, 370, 186, 168, "#251e30");
+  rect(116, 367, 243, 32, "#5b3e47");
+  rect(117, 367, 241, 6, "#ac7064");
+  wash(235, 350, 183 + flicker * 2, "#ff8c447c");
+  poly([[178,369],[193,332],[207,345],[230,297-flicker],[242,329],[258,314],
+    [278,344],[287,370]], "#f48654");
+  poly([[198,369],[219,348],[234,329-flicker],[244,353],[257,341],[269,369]], "#ffd696");
+  rect(172, 369, 120, 6, "#6a3c39");
+
+  arch(660, 315, 154, 155, "#523546");
+  arch(670, 306, 134, 133, "#ab7f83");
+  ellipse(751, 213, 23, 23, "#ffdfac");
+  arch(672, 307, 132, 44, "#7a697d");
+  rect(732, 181, 7, 125, "#85595e");
+  rect(670, 249, 134, 5, "#85595e");
+  rect(655, 308, 165, 9, "#a77063");
+
+  ellipse(642, 420, 217, 25, "#412a37");
+  ellipse(642, 417, 207, 21, "#92535b");
+  ellipse(642, 416, 191, 16, "#bd7b74");
+  const meet = passage(t, 0, 2.7);
+  const hug = passage(t, 2, 4.5);
+  const princeX = mix(533, 583, meet);
+  const princessX = mix(651, 625, meet);
+  const mode = meet < 1 ? "walk" : "rest";
+  storySprite(princeX, 419, 2.23, 1, mode, princeX / 6, false, hug * .28, true);
+  storySprite(princessX, 419, 2.23, -1, mode, princessX / 6, true, hug * .32, true);
+
+  rect(729, 376, 8, 45, "#432d38");
+  rect(794, 376, 8, 45, "#432d38");
+  rect(719, 371, 94, 8, "#a96f58");
+  rect(750, 355, 14, 16, "#e5ba95");
+  rect(776, 355, 14, 16, "#e5ba95");
+  rect(754, 358, 7, 3, "#a76757");
+  rect(780, 358, 7, 3, "#a76757");
+
+  sceneFinish(caption ? 1 - passage(t, 0, 1) : 0);
+  if (caption) timedCaption("A salvo y juntos otra vez.", t, 2.5, 9.1);
 }
 
 function drawCinematic() {
-  if (phase === "won") drawCrossing(12, true, false);
+  if (phase === "won") drawHomeInterior(9, false);
   else if (phase === "arrival") {
-    if (sceneTime < 22) drawRoyalCell(sceneTime, false);
-    else if (sceneTime < 36) drawCrossing(sceneTime - 22, false);
-    else drawIsland((sceneTime - 36) * HARBOR_ARRIVAL_LENGTH / 24, true);
-  } else if (sceneTime < 19) drawRoyalCell(sceneTime, true);
-  else if (sceneTime < 32) exterior((sceneTime - 19) * EXTERIOR_LENGTH / 13);
-  else if (sceneTime < 48) drawIsland((sceneTime - 32) * 10 / 16, false);
-  else drawCrossing(sceneTime - 48, true);
+    if (sceneTime < 26) drawAbduction(sceneTime);
+    else if (sceneTime < 40) drawPursuit(sceneTime - 26);
+    else drawIsland((sceneTime - 40) * HARBOR_ARRIVAL_LENGTH / 20, true);
+  } else if (sceneTime < 10) drawRoyalCell(sceneTime * 19 / 10);
+  else if (sceneTime < 25) drawIsland((sceneTime - 10) * 10 / 15, false);
+  else if (sceneTime < 37) drawCrossing(sceneTime - 25);
+  else if (sceneTime < 51) drawHomecoming(sceneTime - 37);
+  else drawHomeInterior(sceneTime - 51, true);
 }
 
 function frame(now) {
