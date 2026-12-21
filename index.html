@@ -4,11 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141012">
-  <meta name="description" content="Cruza quince habitaciones de lava y escapa con la princesa en este juego de plataformas 2D.">
+  <meta name="description" content="Rescata a la princesa en 30 habitaciones y reta a tus amigos en batallas online.">
   <title>Príncipe de Brasas</title>
   <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="inicio.css">
+  <script src="vendor/peerjs-1.5.5.min.js" defer></script>
   <script src="guardianes.js" defer></script>
+  <script src="skins.js" defer></script>
+  <script src="navidad.js" defer></script>
   <script src="juego.js" defer></script>
+  <script src="online.js" defer></script>
+  <script src="inicio.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -18,15 +24,67 @@
         <span>Príncipe de Brasas</span>
       </div>
       <div class="top-actions">
+        <button id="back-home" class="nav-button" type="button" hidden>← Inicio</button>
+        <div class="coin-wallet" aria-label="Monedas"><span aria-hidden="true">●</span><strong data-coins>0</strong><small>monedas</small></div>
         <button id="sound" class="icon-button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/><path class="sound-on" d="M15 9c2 1.5 2 4.5 0 6m3-9c3.5 3 3.5 9 0 12"/></svg></button>
       </div>
     </div>
   </header>
   <main>
-    <div class="layout">
+    <section id="home-view" class="home" aria-label="Menú principal">
+      <div class="winter-hero">
+        <div class="hero-copy">
+          <div class="season"><span aria-hidden="true">❄</span> Edición Navidad</div>
+          <h1>Príncipe<br><em>de Brasas</em></h1>
+          <p>La aventura continúa. Rescata a la princesa o desafía a otro jugador en el castillo nevado.</p>
+          <div class="hero-actions">
+            <button type="button" class="primary" id="start-story">Jugar historia <span aria-hidden="true">→</span></button>
+            <button type="button" class="winter-button" id="open-online">Batallas online</button>
+          </div>
+        </div>
+        <div class="hero-scene">
+          <canvas id="home-character" width="270" height="270" aria-label="Personaje seleccionado"></canvas>
+          <span id="home-skin-name">Príncipe clásico</span>
+        </div>
+      </div>
+      <div class="menu-modes">
+        <article class="menu-card">
+          <div class="mode-number">30</div><div><h2>Modo historia</h2><p id="home-progress">0 de 30 completadas</p></div>
+          <span class="reward-tag">+200 monedas al terminar</span>
+        </article>
+        <article class="menu-card">
+          <div class="mode-number">1v1</div><div><h2>Arena online</h2><p>Juega contra otra persona en tiempo real.</p></div>
+        </article>
+      </div>
+      <section class="skin-section" aria-labelledby="skins-title">
+        <div class="section-title"><h2 id="skins-title">Elige tu skin</h2><p>Todos disponibles para jugar.</p></div>
+        <div class="skin-grid" id="skin-grid"></div>
+      </section>
+    </section>
+
+    <section id="online-view" class="online-view" aria-label="Batallas online" hidden>
+      <div class="online-lobby" id="online-lobby">
+        <div class="section-title"><div><div class="season">❄ Arena de Navidad</div><h1>Batallas online</h1></div><p>Duelo 1 contra 1</p></div>
+        <div class="lobby-options">
+          <article class="lobby-card"><h2>Partida rápida</h2><p>Busca otra persona que quiera jugar.</p><button id="quick-match" type="button" class="primary">Buscar rival</button></article>
+          <article class="lobby-card"><h2>Con amigos</h2><p>Crea una sala y comparte su código.</p><button id="create-room" type="button" class="winter-button">Crear sala</button><form id="join-form"><label for="room-code">Código de sala</label><div class="join-row"><input id="room-code" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false"><button type="submit" class="winter-button">Unirme</button></div></form></article>
+        </div>
+        <div class="lobby-status"><p id="online-status" role="status">Conéctate cuando estés listo.</p>
+          <div id="invite-panel" hidden><span>Tu código</span> <strong id="invite-code"></strong> <button type="button" class="winter-button small-button" id="copy-invite">Copiar</button></div>
+          <button type="button" id="cancel-online" class="nav-button" hidden>Cancelar búsqueda</button>
+        </div>
+      </div>
+      <div id="battle-view" class="battle" hidden>
+        <div class="battle-top"><div><b id="battle-player-name">Tú</b><div class="battle-health"><span id="battle-health-you"></span></div></div><strong id="battle-clock">1:30</strong><div><b>Rival</b><div class="battle-health enemy"><span id="battle-health-rival"></span></div></div></div>
+        <div class="battle-screen"><canvas id="battle-canvas" width="960" height="520" tabindex="0" aria-label="Arena de batalla online"></canvas><div class="battle-result" id="battle-result" hidden><h2 id="battle-result-title"></h2><p id="battle-result-text"></p><button id="battle-rematch" type="button" class="primary">Revancha</button><button id="end-battle" type="button" class="winter-button">Volver a salas</button></div></div>
+        <div class="battle-controls"><span><kbd>←</kbd> <kbd>→</kbd> Mover</span><span><kbd>Espacio</kbd> Doble salto</span><span><kbd>F</kbd> Disparar</span><span><kbd>Esc</kbd> Salir</span></div>
+        <div class="battle-touch" aria-label="Controles táctiles de la batalla"><button data-battle-input="left">←</button><button data-battle-input="right">→</button><button data-battle-input="jump">Saltar</button><button data-battle-input="fire">Disparar</button></div>
+      </div>
+    </section>
+    <div class="layout" id="story-view" hidden>
       <section class="game" id="game" aria-label="Juego de plataformas">
         <div class="game-hud">
-          <div class="room-hud"><span class="spark" aria-hidden="true"></span><span>Habitación <b id="room-count">01</b> <span class="hud-dim">/ 15</span></span></div>
+          <div class="room-hud"><span class="spark" aria-hidden="true"></span><span>Habitación <b id="room-count">01</b> <span class="hud-dim">/ 30</span></span></div>
           <div class="game-stats">
             <span id="health" role="img" aria-label="3 de 3 vidas"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 2.4 8.5C-.6 5.5 3.8 1.6 6.4 4.2L8 5.7l1.6-1.5c2.6-2.6 7 1.3 4 4.3Z"/></svg><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 2.4 8.5C-.6 5.5 3.8 1.6 6.4 4.2L8 5.7l1.6-1.5c2.6-2.6 7 1.3 4 4.3Z"/></svg><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 2.4 8.5C-.6 5.5 3.8 1.6 6.4 4.2L8 5.7l1.6-1.5c2.6-2.6 7 1.3 4 4.3Z"/></svg></span>
             <span title="Tiempo de juego"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M10 2.5h4"/></svg><span id="clock">00:00</span></span>
@@ -80,9 +138,9 @@
           <h2>Habitaciones</h2>
         </div>
         <div class="atlas-progress">
-          <span>Superadas</span><strong id="progress-label">0 / 15</strong>
+          <span>Superadas</span><strong id="progress-label">0 / 30</strong>
         </div>
-        <div class="progress-track" id="progress-track" role="progressbar" aria-label="Habitaciones superadas" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><span id="progress-fill"></span></div>
+        <div class="progress-track" id="progress-track" role="progressbar" aria-label="Habitaciones superadas" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><span id="progress-fill"></span></div>
         <div class="room-grid" id="room-grid" aria-label="Elegir una habitación desbloqueada"></div>
         <div class="atlas-detail">
           <p id="difficulty"><span aria-hidden="true"></span> Fácil</p>

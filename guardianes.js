@@ -16,7 +16,22 @@ const guardians = [
   ["Mantícora de Escoria", drawManticore, "#ffa374", "#864039", "arc floor ring", [337, 36, 18, 1.7], [44, 31], 44],
   ["Oráculo del Vacío", drawOracle, "#e0b1ff", "#5a417e", "cross wave rain", [308, 31, 27, 1.1], [32, 41]],
   ["Coloso de la Caldera", drawColossus, "#ff8963", "#76474b", "floor burst sweep arc", [331, 25, 13, .9], [47, 43], 51],
-  ["El Sol Cautivo", drawSun, "#ffdf82", "#994c55", "ring wave cross floor rain", [315, 47, 22, 1.35], [43, 44]]
+  ["El Sol Cautivo", drawSun, "#ffdf82", "#994c55", "ring wave cross floor rain", [315, 47, 22, 1.35], [43, 44]],
+  ["Farol de Escarcha", drawLantern, "#9feaff", "#45678b", "sweep rain arc", [318, 24, 9, 1.3], [29, 34], 49],
+  ["Espadón de Cristal", drawSmith, "#f5dcdf", "#615e8b", "burst floor arc", [338, 31, 13, 1.4], [37, 37], 47],
+  ["Arácnida del Bosque", drawWeaver, "#fba9c7", "#783d68", "cross rain floor", [319, 39, 15, 1.7], [32, 31], 46],
+  ["Campana Espectral", drawJellyfish, "#b8caee", "#63589b", "wave cross rain", [292, 34, 24, 1.15], [41, 31]],
+  ["Escarabajo de Nieve", drawBeetle, "#bfe5f5", "#4b6785", "sweep burst arc", [341, 31, 8, 1.9], [39, 27], 43],
+  ["Custodio del Abismo", drawEel, "#e1c4ff", "#613d89", "wave ring floor", [308, 37, 26, 1.4], [38, 31]],
+  ["Bibliotecario de Hielo", drawOracle, "#f3ca84", "#875c63", "rain wave cross", [306, 31, 26, 1.3], [32, 41]],
+  ["Espejo del Infinito", drawAstrolabe, "#99f2e3", "#39717a", "ring wave cross", [307, 43, 22, 1.65], [36, 37]],
+  ["Jabalí Carmesí", drawBoar, "#fda9bd", "#813d56", "burst floor sweep", [345, 39, 10, 1.8], [45, 32], 46],
+  ["Reloj de Escarcha", drawHourglass, "#d5deff", "#525ca1", "cross rain ring", [300, 28, 27, 1.1], [27, 43]],
+  ["Forjador de Plata", drawSmith, "#a9e3ed", "#456975", "arc sweep burst floor", [338, 26, 13, 1.2], [37, 37], 47],
+  ["Gárgola de los Tejados", drawGargoyle, "#e2d6ff", "#5a466f", "fan rain arc", [284, 37, 21, 1.35], [29, 35]],
+  ["Mantícora de Hielo", drawManticore, "#a9e0ff", "#42668c", "arc floor ring wave", [337, 39, 18, 1.7], [44, 31], 44],
+  ["Coloso Coronado", drawColossus, "#ffe4a0", "#786048", "floor burst ring sweep", [331, 31, 13, 1.1], [47, 43], 51],
+  ["Gárgola Real", drawGargoyle, "#f5b2ff", "#693b7e", "ring cross floor wave rain", [331, 42, 24, 1.45], [29, 35], 44]
 ].map(([name, draw, tint, shell, attacks, movement, target, feet = 0]) => ({
   name, draw, tint, shell, attacks: attacks.split(" "), movement, target, feet
 }));
@@ -47,6 +62,33 @@ const arsenal = [
   { name: "Ráfaga de corto alcance", short: "Ráfaga", cooldown: .12, speed: 950, spread: [0], life: .46, damage: 1, size: 2, tint: "#c8b3ff" },
   { name: "Cañón pesado", short: "Cañón", cooldown: .72, speed: 620, spread: [0], life: 1.55, damage: 3, size: 6, tint: "#ff9877" }
 ];
+jetLayouts.push(
+  [[328, 128, 3.1, 1], [702, 184, 3.4, 1.5]],
+  [[355, 170, 3.1, 1.1], [633, 210, 3.3, 2.3]],
+  [[316, 200, 3, 1.5], [613, 190, 3.4, .6]],
+  [[298, 173, 2.9, .8], [614, 270, 3.1, 2.1]],
+  [[307, 155, 2.8, 1.2], [675, 205, 3.5, 1.7]],
+  [[382, 210, 3.2, 1.5], [610, 190, 2.9, .9]],
+  [[165, 133, 3.1, 1.4], [480, 246, 3.3, 2.1], [779, 270, 3.6, .8]],
+  [[335, 145, 3.2, 1], [647, 270, 2.9, 2.3]],
+  [[331, 175, 3, .7], [489, 182, 3.6, 2.2], [780, 264, 3.1, 1.4]],
+  [[301, 145, 2.9, .9], [609, 277, 3.2, 2.4]],
+  [[172, 142, 3.3, 2.2], [475, 240, 2.8, .7], [778, 292, 3.1, 1.6]],
+  [[342, 154, 3.1, .9], [642, 214, 3.3, 2.3]],
+  [[158, 136, 2.9, 1.4], [464, 197, 3.3, 2.2], [741, 253, 3.6, .4]],
+  [[327, 160, 2.8, .6], [599, 264, 3.2, 1.7], [839, 308, 3.4, 2.2]],
+  [[162, 146, 2.8, .9], [306, 200, 3.1, 2.2], [613, 288, 3.4, 1.6], [785, 312, 3.5, .5]]
+);
+orbLayouts.push(
+  [[495, 277, 30, 3.4]], [[637, 234, 29, 3.2]], [[526, 181, 35, 3.5]],
+  [[461, 220, 32, 3.2]], [[492, 218, 26, 3.1]], [[589, 177, 29, 3.2]],
+  [[620, 201, 34, 3.4]], [[470, 211, 29, 3.2]], [[622, 236, 28, 3]],
+  [[446, 190, 29, 3.1], [743, 148, 24, 3.5]],
+  [[477, 190, 28, 3.4]], [[637, 201, 24, 3.2]],
+  [[463, 213, 30, 3.1], [745, 151, 24, 3.3]],
+  [[466, 205, 28, 3.1], [739, 149, 29, 3.4]],
+  [[454, 211, 26, 3.1], [744, 111, 32, 3.3]]
+);
 const TAU = 2 * Math.PI;
 
 let fight = null;
@@ -133,7 +175,8 @@ function loadArena() {
   gateY = exit.y;
   spawnPrince(97, platforms[0]);
   const guardian = guardians[roomIndex];
-  const maxHp = 4 + roomIndex + Math.floor(roomIndex ** 2 / 21);
+  const stage = Math.min(roomIndex, 14);
+  const maxHp = 4 + roomIndex + Math.floor(stage ** 2 / 21);
   fight = {
     ...guardian, maxHp, hp: maxHp, age: 0, attackIndex: 0,
     state: "rest", timer: .45, glow: 0, defeat: 0, aimX: 0, aimY: 0,
@@ -254,7 +297,7 @@ function specialShots(b, pattern, speed) {
 function castPattern(pattern) {
   const b = fight;
   const angle = Math.atan2(b.aimY - b.y, b.aimX - b.x);
-  const speed = 174 + roomIndex * 10;
+  const speed = 174 + Math.min(roomIndex, 20) * 10;
   const special = specialShots(b, pattern, speed);
   if (special.length) {
     for (const shot of special) hostile(...shot);
@@ -427,7 +470,7 @@ function drawTell(b) {
   ctx.globalAlpha = .21 + charge * .49;
   ctx.strokeStyle = b.tint;
   ctx.lineWidth = 2;
-  const previews = specialShots(b, attack, 174 + roomIndex * 10);
+  const previews = specialShots(b, attack, 174 + Math.min(roomIndex, 20) * 10);
   if (previews.length) {
     ctx.setLineDash([6, 10]);
     for (const [x, y, vx, vy, gravity] of previews) {

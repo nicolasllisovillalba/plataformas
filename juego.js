@@ -80,10 +80,55 @@ const rooms = [
     stone(22, 438, 73), ferry(222, 357, 44, 50, 27, 2.6, .5), fragile(397, 293, 39, .35),
     ferry(549, 220, 43, 41, 37, 2.85, 2), fragile(710, 150, 42, .34), stone(861, 106, 78)
   ]],
-  ["La puerta de la princesa", "Un último salto. La princesa te espera tras la puerta.", [
+  ["La puerta del santuario", "Cruza el santuario para alcanzar la segunda mitad de la fortaleza.", [
     stone(22, 437, 70), fragile(218, 349, 39, .34), ferry(366, 253, 40, 28, 30, 2.4, 1.2),
     fragile(517, 187, 38, .34), ferry(669, 121, 41, 26, 34, 2.62, -1.2),
     fragile(802, 158, 38, .32), stone(876, 99, 64)
+  ]],
+  ["El patio helado", "Las paredes de piedra son un buen punto de apoyo.", [
+    stone(24, 431, 104), stone(210, 390, 82), ferry(389, 328, 72, 35, 18, 3.4), stone(566, 278, 70), stone(737, 327, 71), stone(861, 290, 79)
+  ]],
+  ["La gruta de hielo", "Salta entre las plataformas antes de que se alejen.", [
+    stone(24, 430, 91), ferry(226, 352, 58, 37, 22, 3.2, .4), stone(399, 280, 68), ferry(555, 352, 60, 33, 38, 2.9), stone(713, 224, 68), stone(862, 186, 78)
+  ]],
+  ["El bosque nevado", "Las ramas de piedra son estrechas: controla el segundo salto.", [
+    stone(23, 392, 84), fragile(211, 320, 52, .45), stone(389, 247, 58), stone(538, 320, 62), fragile(682, 230, 52, .42), stone(860, 183, 80)
+  ]],
+  ["La torre de cristal", "Sube por el centro de la torre y evita las chispas.", [
+    stone(23, 438, 83), stone(205, 351, 61), ferry(354, 255, 53, 26, 24, 3.2), stone(508, 164, 54), fragile(675, 240, 56, .42), stone(861, 158, 79)
+  ]],
+  ["Las campanas", "Calcula el movimiento de las losas colgantes.", [
+    stone(24, 432, 86), ferry(230, 371, 52, 48, 0, 3.4), fragile(411, 287, 73, .42), ferry(575, 230, 58, 0, 56, 3.1), stone(726, 314, 54), stone(864, 220, 76)
+  ]],
+  ["El abismo blanco", "Dos impulsos te ayudarán a cruzar los huecos más largos.", [
+    stone(22, 408, 90), stone(256, 364, 53), ferry(464, 303, 52, 27, 24, 2.9), stone(660, 227, 55), fragile(790, 274, 42, .38), stone(871, 189, 69)
+  ]],
+  ["La biblioteca ardiente", "No permanezcas sobre los estantes agrietados.", [
+    stone(24, 437, 81), fragile(222, 360, 57, .41), stone(386, 277, 67), fragile(534, 190, 48, .42), ferry(700, 271, 56, 24, 32, 3.2), stone(860, 196, 80)
+  ]],
+  ["El salón de espejos", "Alterna saltos cortos y largos según la altura.", [
+    stone(23, 285, 92), stone(230, 388, 52), fragile(390, 301, 59, .42), ferry(548, 220, 47, 42, 0, 3.1), stone(711, 300, 58), stone(865, 212, 75)
+  ]],
+  ["La cripta escarlata", "Busca un hueco seguro entre las columnas de llamas.", [
+    stone(23, 435, 81), ferry(221, 359, 54, 35, 23, 3.1), stone(396, 276, 52), fragile(554, 348, 49, .4), ferry(706, 246, 48, 24, 28, 3.2), stone(863, 172, 77)
+  ]],
+  ["El reloj de invierno", "Los ascensores cambian de altura a ritmos distintos.", [
+    stone(23, 435, 83), ferry(219, 364, 49, 18, 45, 2.9), stone(383, 300, 54), ferry(525, 237, 49, 19, 52, 3.3), fragile(686, 177, 52, .38), stone(860, 104, 80)
+  ]],
+  ["La fragua congelada", "Las losas que se rompen requieren movimientos rápidos.", [
+    stone(24, 438, 78), fragile(226, 350, 47, .4), fragile(385, 266, 47, .4), stone(541, 178, 52), ferry(696, 253, 55, 30, 29, 2.7), stone(864, 158, 76)
+  ]],
+  ["El tejado del castillo", "Frena en el aire cuando bajes de las plataformas.", [
+    stone(22, 259, 84), stone(228, 337, 56), ferry(394, 394, 49, 28, 20, 2.8), fragile(551, 313, 54, .4), stone(704, 224, 46), stone(866, 146, 74)
+  ]],
+  ["El laberinto de los ecos", "Aprovecha las paredes para descansar entre saltos.", [
+    stone(22, 430, 79), stone(221, 338, 48), ferry(372, 264, 50, 26, 26, 2.7), fragile(518, 341, 53, .42), stone(672, 244, 44), fragile(788, 174, 42, .38), stone(875, 103, 65)
+  ]],
+  ["La corona de escarcha", "Salta a tiempo y evita la última sucesión de trampas.", [
+    stone(22, 435, 73), ferry(220, 352, 43, 36, 20, 2.8), fragile(379, 265, 43, .37), ferry(521, 180, 51, 24, 26, 2.6), stone(658, 252, 50), fragile(783, 165, 41, .36), stone(873, 95, 67)
+  ]],
+  ["El rescate final", "Solo queda el último guardián. ¡La princesa está aquí!", [
+    stone(22, 438, 74), fragile(218, 353, 43, .36), ferry(365, 270, 41, 26, 28, 2.5), fragile(515, 185, 42, .36), ferry(659, 120, 45, 24, 27, 2.7), stone(790, 176, 44), stone(875, 100, 65)
   ]]
 ];
 
@@ -103,13 +148,17 @@ function readSave() {
       cleared: Number.isInteger(saved?.cleared) ? clamp(saved.cleared, 0, rooms.length) : 0,
       falls: Number.isInteger(saved?.falls) && saved.falls >= 0 ? saved.falls : 0,
       seconds: Number.isFinite(saved?.seconds) && saved.seconds >= 0 ? saved.seconds : 0,
-      sound: saved?.sound === true
+      sound: saved?.sound === true,
+      coins: Number.isSafeInteger(saved?.coins) && saved.coins >= 0 ? saved.coins : 0,
+      storyRewarded: saved?.storyRewarded === true,
+      skin: validSkin(saved?.skin)
     };
   } catch {
-    return { cleared: 0, falls: 0, seconds: 0, sound: false };
+    return { cleared: 0, falls: 0, seconds: 0, sound: false, coins: 0, storyRewarded: false, skin: "prince" };
   }
 }
 const saved = readSave();
+let storyReward = 0;
 let roomIndex = Math.min(saved.cleared, rooms.length - 1);
 let platforms = [];
 let walls = [];
@@ -138,6 +187,11 @@ const down = (action) => [...held.values()].includes(action);
 function keepProgress() {
   try { localStorage.setItem(saveKey, JSON.stringify(saved)); } catch { /* El navegador puede bloquear el almacenamiento local. */ }
 }
+function updateWallet() {
+  for (const balance of document.querySelectorAll("[data-coins]")) balance.textContent = saved.coins;
+  const progress = $("home-progress");
+  if (progress) progress.textContent = saved.cleared + " de " + rooms.length + " completadas";
+}
 function asTime(seconds) {
   const total = Math.floor(seconds);
   return pad(Math.floor(total / 60)) + ":" + pad(total % 60);
@@ -164,12 +218,14 @@ function updateHud() {
   $("falls").textContent = saved.falls;
   $("progress-label").textContent = saved.cleared + " / " + rooms.length;
   $("progress-track").setAttribute("aria-valuenow", saved.cleared);
+  $("progress-track").setAttribute("aria-valuemax", rooms.length);
   $("progress-fill").style.width = saved.cleared / rooms.length * 100 + "%";
   $("detail-name").textContent = name;
   $("detail-hint").textContent = hint;
   $("difficulty").dataset.tier = tier;
   $("difficulty").innerHTML = '<span aria-hidden="true"></span>' + tiers[tier];
   $("pause").disabled = !canPause();
+  updateWallet();
   for (const [i, button] of roomButtons.entries()) {
     const blocked = i > saved.cleared;
     const done = i < saved.cleared;
@@ -204,8 +260,8 @@ function overlay(kind, focus = true) {
     secondary.hidden = false;
   } else {
     $("overlay-title").innerHTML = "¡Sois <em>libres!</em>";
-    $("overlay-text").textContent = "15 habitaciones · " + asTime(saved.seconds) + " · " +
-      saved.falls + (saved.falls === 1 ? " caída" : " caídas");
+    $("overlay-text").textContent = rooms.length + " habitaciones · " + asTime(saved.seconds) + " · " +
+      saved.falls + (saved.falls === 1 ? " caída" : " caídas") + (storyReward ? " · +200 monedas" : "");
     $("primary").innerHTML = "Volver a jugar" + arrow;
   }
   if (focus) $("primary").focus({ preventScroll: true });
@@ -332,6 +388,11 @@ function clearRoom() {
   setPhase("exit");
   clearInput();
   saved.cleared = Math.max(saved.cleared, roomIndex + 1);
+  if (roomIndex === rooms.length - 1 && !saved.storyRewarded) {
+    saved.coins += 200;
+    saved.storyRewarded = true;
+    storyReward = 200;
+  }
   keepProgress();
   updateHud();
   $("announcement").textContent = "Habitación superada.";
@@ -339,6 +400,7 @@ function clearRoom() {
 }
 
 function beginArrival() {
+  storyReward = 0;
   overlay(null);
   clearInput();
   setPhase("arrival");
@@ -850,7 +912,8 @@ function drawDoor(x, y, open, entrance = false, glow = true) {
   }
   rect(x - 29, y - 2, 58, 3, entrance ? "#77717a" : "#bd8a70");
 }
-function sprite(x, y, face, mode, stride, princess = false, reach = 0, smile = false) {
+function sprite(x, y, face, mode, stride, princess = false, reach = 0, smile = false, skinId = saved.skin) {
+  if (!princess && drawSkin(ctx, skinId, x, y, face, mode, stride)) return;
   ctx.save();
   const air = mode === "air";
   const running = mode === "run";
@@ -955,6 +1018,7 @@ function closingShutters(amount) {
 function drawDungeon() {
   const theme = themes[tierFor(roomIndex)];
   dungeon(theme);
+  drawHolidayBackground(ctx, time, motion.matches);
   drawWall(0, 0, SIDE_WALL, LAVA, theme);
   drawWall(W - SIDE_WALL, 0, SIDE_WALL, LAVA, theme);
   for (const wall of walls) drawWall(wall.x, wall.y, wall.width, LAVA, theme);
@@ -963,7 +1027,10 @@ function drawDungeon() {
   const opening = phase === "exit" || phase === "challenge" ? ease(sceneTime / .45) : fight && !fight.hp ? ease(fight.defeat / .48) : 0;
   drawDoor(fight ? 97 : start.x + 24, start.y, entry, true);
   drawDoor(gateX, gateY, opening);
-  for (const p of platforms) if (!walls.includes(p)) drawStone(p, theme);
+  for (const p of platforms) {
+    if (!walls.includes(p)) drawStone(p, theme);
+    if (!p.missing) holidayPlatform(ctx, p.x, p.y, p.width);
+  }
   lava();
   drawHazards();
   drawShots();
@@ -1642,6 +1709,11 @@ function frame(now) {
   if (!lastFrame) lastFrame = now;
   const elapsed = (now - lastFrame) / 1000;
   lastFrame = now;
+  if ($("story-view").hidden) {
+    accumulator = 0;
+    requestAnimationFrame(frame);
+    return;
+  }
   if (phase === "arrival" || phase === "ending") {
     accumulator = 0;
     if (!document.hidden) tick(elapsed);
