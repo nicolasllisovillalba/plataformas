@@ -7,16 +7,16 @@
   <meta name="description" content="Rescata a la princesa en 30 habitaciones y reta a tus amigos en batallas online.">
   <title>Príncipe de Brasas</title>
   <link rel="stylesheet" href="estilo.css">
-  <link rel="stylesheet" href="inicio.css">
+  <link rel="stylesheet" href="inicio.css?v=salto-admin">
   <script src="vendor/peerjs-1.5.5.min.js" defer></script>
-  <script src="guardianes.js" defer></script>
+  <script src="guardianes.js?v=salto-admin" defer></script>
   <script src="skins.js" defer></script>
   <script src="navidad.js" defer></script>
-  <script src="juego.js" defer></script>
+  <script src="juego.js?v=salto-admin" defer></script>
   <script src="rival.js" defer></script>
-  <script src="online.js" defer></script>
+  <script src="online.js?v=salto-admin" defer></script>
   <script src="inicio.js" defer></script>
-  <script src="admin.js" defer></script>
+  <script src="admin.js?v=salto-admin" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -59,7 +59,7 @@
         </article>
         <article class="menu-card">
           <div class="mode-number">1v1</div><div><h2>Arena online</h2><p>Cinco rondas por duelo.</p></div>
-          <span class="reward-tag">+50 por victoria online</span>
+          <span class="reward-tag">+10 al ganar · −7 al perder</span>
         </article>
       </div>
       <section class="skin-section" aria-labelledby="skins-title">
@@ -108,6 +108,7 @@
         <div class="playfield">
           <div class="screen">
             <canvas id="canvas" width="960" height="520" aria-label="El príncipe debe saltar entre plataformas y llegar a la puerta de la derecha." tabindex="0"></canvas>
+            <p id="flight-hint" class="flight-hint" hidden>Vuelo activo. Usa Espacio para subir y ↓ o S para bajar.</p>
             <div class="boss-hud" id="boss-hud" hidden>
               <strong id="boss-name"></strong>
               <div id="boss-bar" role="progressbar" aria-valuemin="0"><span id="boss-fill"></span></div>
@@ -129,7 +130,7 @@
         </div>
         <div class="controls">
           <span><kbd>←</kbd> <kbd>→</kbd> Mover</span>
-          <span><kbd>Espacio</kbd> Saltar (×2)</span>
+          <button id="story-jump" class="weapon" type="button" data-input="jump"><kbd>Espacio</kbd> Saltar (×2)</button>
           <span><kbd>F</kbd> Atacar</span>
           <button id="weapon" class="weapon" type="button"><kbd>Q</kbd> <span id="weapon-name">Brasas</span></button>
           <span><kbd>R</kbd> Reintentar</span>
@@ -140,6 +141,7 @@
           <div class="touch-actions">
             <button type="button" id="touch-weapon" aria-label="Cambiar arma">Brasas</button>
             <button type="button" data-input="jump">Saltar</button>
+            <button type="button" id="touch-descend" data-input="descend" hidden>Bajar</button>
             <button type="button" data-input="fire">Atacar</button>
           </div>
         </div>
@@ -170,10 +172,19 @@
     </div>
     <form id="admin-login">
       <label for="admin-code">Código de acceso</label>
-      <input id="admin-code" type="password" maxlength="24" autocomplete="off" spellcheck="false" required>
+      <input id="admin-code" type="password" inputmode="numeric" maxlength="8" autocomplete="off" spellcheck="false" required>
       <button type="submit" class="primary">Entrar</button>
     </form>
     <section id="admin-tools" hidden aria-label="Herramientas de administración">
+      <div class="admin-powers" aria-label="Poderes del modo historia">
+        <button id="admin-flight" type="button" class="winter-button" data-admin-power="flight" aria-pressed="false">Volar <span>Inactivo</span></button>
+        <button id="admin-auto-kill" type="button" class="winter-button" data-admin-power="instantGuardians" aria-pressed="false">Derrotar guardianes al instante <span>Inactivo</span></button>
+        <button id="admin-invulnerable" type="button" class="winter-button" data-admin-power="invulnerable" aria-pressed="false">Protección contra ataques <span>Inactivo</span></button>
+      </div>
+      <div class="admin-row admin-actions">
+        <button id="admin-kill-guardian" type="button" class="winter-button">Derrotar al guardián actual</button>
+        <button id="admin-heal" type="button" class="winter-button">Recuperar vidas</button>
+      </div>
       <div class="admin-wallet"><span>Monedas actuales</span><strong data-coins>0</strong></div>
       <form id="admin-balance-form">
         <label for="admin-balance">Ajustar saldo</label>

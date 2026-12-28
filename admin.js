@@ -1,34 +1,32 @@
 "use strict";
 
 const adminDialog = $("admin-dialog");
-let weaponChanges = 0;
-let lastWeaponChange = 0;
+let jumpPresses = 0;
 let adminAuthorized = false;
 let pausedBeforeAdmin = false;
 let previousFocus = null;
 
-function resetWeaponSequence() {
-  weaponChanges = 0;
-  lastWeaponChange = 0;
+function resetJumpSequence() {
+  jumpPresses = 0;
 }
 
-function recordWeaponChange() {
-  if (adminDialog.open) return;
-  const now = performance.now();
-  if (now - lastWeaponChange > 4500) weaponChanges = 0;
-  lastWeaponChange = now;
-  if (++weaponChanges !== 30) return;
-  resetWeaponSequence();
+function recordAdminJump() {
+  if (adminDialog.open || $("story-view").hidden) return;
+  if (++jumpPresses !== 30) return;
+  resetJumpSequence();
   openAdmin();
 }
 
-// Los cambios de arma deben ser consecutivos. Un clic en otro control o una
-// tecla distinta de Q reinicia la secuencia.
+// Un salto se cuenta al pulsar una vez, aunque el príncipe siga en el aire.
 document.addEventListener("pointerdown", event => {
-  if (!event.target.closest("#weapon, #touch-weapon")) resetWeaponSequence();
+  if (!event.target.closest('[data-input="jump"]')) resetJumpSequence();
 }, true);
 document.addEventListener("keydown", event => {
-  if (event.code !== "KeyQ" && !["Space", "Enter"].includes(event.code)) resetWeaponSequence();
+  const isJumpButton = event.target.matches('[data-input="jump"]');
+  if (event.code === "Enter" && isJumpButton) return;
+  if (event.code === "Space" && event.target instanceof HTMLButtonElement && !isJumpButton) {
+    resetJumpSequence();
+  } else if (keyMap[event.code] !== "jump") resetJumpSequence();
 }, true);
 
 function openAdmin() {
@@ -51,11 +49,18 @@ function refreshAdmin() {
   $("admin-balance").value = Math.min(saved.coins, 999999999);
   $("admin-unlock-skins").disabled = skinCatalog.every(skin => saved.ownedSkins.includes(skin.id));
   $("admin-unlock-rooms").disabled = saved.allRoomsUnlocked;
+  $("admin-kill-guardian").disabled = !fight?.hp || phase === "fall";
+  $("admin-heal").disabled = health === 3 || phase === "fall";
+  for (const button of adminDialog.querySelectorAll("[data-admin-power]")) {
+    const enabled = adminPowers[button.dataset.adminPower];
+    button.setAttribute("aria-pressed", String(enabled));
+    button.querySelector("span").textContent = enabled ? "Activo" : "Inactivo";
+  }
 }
 
 $("admin-login").addEventListener("submit", event => {
   event.preventDefault();
-  if ($("admin-code").value.trim() !== "67123ABC89B") {
+  if ($("admin-code").value.trim() !== "65016517") {
     adminMessage("Código incorrecto.");
     $("admin-code").select();
     return;
@@ -84,7 +89,7 @@ $("admin-balance-form").addEventListener("submit", event => {
 });
 $("admin-add-coins").addEventListener("click", () => {
   if (!adminAuthorized) return;
-  creditCoins(200);
+  adjustCoins(200);
   refreshAdmin();
   adminMessage("Se añadieron 200 monedas.");
 });
@@ -102,6 +107,39 @@ $("admin-unlock-rooms").addEventListener("click", () => {
   updateHud();
   refreshAdmin();
   adminMessage("Ya puedes acceder a cualquier habitación.");
+});
+const powerLabels = {
+  flight: "Vuelo",
+  instantGuardians: "Derrota instantánea",
+  invulnerable: "Protección contra ataques"
+};
+for (const button of adminDialog.querySelectorAll("[data-admin-power]")) {
+  button.addEventListener("click", () => {
+    if (!adminAuthorized) return;
+    const power = button.dataset.adminPower;
+    const enabled = !adminPowers[power];
+    adminPowers[power] = enabled;
+    if (power === "flight") {
+      prince.vy = 0;
+      syncTouchControls();
+    }
+    if (power === "instantGuardians" && enabled && phase !== "fall") defeatActiveGuardian();
+    refreshAdmin();
+    adminMessage(powerLabels[power] + (enabled ? " en uso." : " fuera de uso."));
+  });
+}
+$("admin-kill-guardian").addEventListener("click", () => {
+  if (!adminAuthorized || phase === "fall" || !defeatActiveGuardian()) return;
+  refreshAdmin();
+  adminMessage("Guardián derrotado. La salida está abierta.");
+});
+$("admin-heal").addEventListener("click", () => {
+  if (!adminAuthorized || phase === "fall") return;
+  health = 3;
+  hurtTime = 0;
+  updateHealth();
+  refreshAdmin();
+  adminMessage("Vidas restauradas.");
 });
 $("admin-close").addEventListener("click", () => adminDialog.close());
 adminDialog.addEventListener("close", () => {

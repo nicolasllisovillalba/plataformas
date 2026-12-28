@@ -169,6 +169,7 @@ function readSave() {
   }
 }
 const saved = readSave();
+const adminPowers = { flight: false, instantGuardians: false, invulnerable: false };
 let storyReward = 0;
 let roomIndex = Math.min(saved.cleared, rooms.length - 1);
 let platforms = [];
@@ -208,14 +209,16 @@ function walletChanged() {
   updateWallet();
   window.dispatchEvent(new Event("wallet-change"));
 }
-function creditCoins(amount) {
-  saved.coins = Math.min(Number.MAX_SAFE_INTEGER, saved.coins + amount);
+function adjustCoins(amount) {
+  const previous = saved.coins;
+  saved.coins = clamp(previous + amount, 0, Number.MAX_SAFE_INTEGER);
   walletChanged();
+  return saved.coins - previous;
 }
-function recordBattleReward(roundId, amount) {
-  if (saved.battleRewards.includes(roundId)) return;
-  saved.battleRewards = [...saved.battleRewards.slice(-99), roundId];
-  creditCoins(amount);
+function recordBattleReward(duelId, amount) {
+  if (saved.battleRewards.includes(duelId)) return 0;
+  saved.battleRewards = [...saved.battleRewards.slice(-99), duelId];
+  return adjustCoins(amount);
 }
 function asTime(seconds) {
   const total = Math.floor(seconds);
@@ -416,7 +419,7 @@ function clearRoom() {
   if (roomIndex === rooms.length - 1 && !saved.storyRewarded) {
     saved.storyRewarded = true;
     storyReward = 200;
-    creditCoins(200);
+    adjustCoins(200);
   }
   keepProgress();
   updateHud();
@@ -514,7 +517,13 @@ function playStep(dt) {
   if (p.ground && (p.x + PLAYER_RADIUS <= p.ground.x || p.x - PLAYER_RADIUS >= p.ground.x + p.ground.width)) p.ground = null;
 
   const groundedJump = p.ground || p.grace > 0;
-  if (jumpBuffer > 0 && (groundedJump || p.airJumpAvailable)) {
+  if (adminPowers.flight) {
+    const vertical = Number(down("descend")) - Number(down("jump"));
+    if (vertical < 0) p.ground = null;
+    p.vy = p.ground ? 0 : vertical * 310;
+    p.grace = 0;
+    jumpBuffer = 0;
+  } else if (jumpBuffer > 0 && (groundedJump || p.airJumpAvailable)) {
     p.vy = groundedJump ? -JUMP : -AIR_JUMP;
     jumpGlow = .42;
     p.ground = null;
@@ -538,10 +547,13 @@ function playStep(dt) {
     p.vy = 0;
     p.stride += Math.abs(p.vx) * dt * .067;
   } else {
-    if (!down("jump") && p.vy < -300) p.vy += 1850 * dt;
-    p.vy += GRAVITY * dt;
+    if (!adminPowers.flight) {
+      if (!down("jump") && p.vy < -300) p.vy += 1850 * dt;
+      p.vy += GRAVITY * dt;
+    }
     const previous = p.y;
     p.y += p.vy * dt;
+    if (adminPowers.flight) p.y = clamp(p.y, 52, LAVA - 8);
     if (p.vy >= 0) {
       const support = platforms.find((platform) => !platform.missing &&
         p.x + PLAYER_RADIUS > platform.x && p.x - PLAYER_RADIUS < platform.x + platform.width &&
@@ -621,7 +633,10 @@ function tick(dt) {
 function press(source, action) {
   if (held.has(source)) return;
   held.set(source, action);
-  if (action === "jump") jumpBuffer = .135;
+  if (action === "jump") {
+    jumpBuffer = .135;
+    recordAdminJump();
+  }
 }
 
 function syncTouchControls() {
@@ -634,6 +649,8 @@ function syncTouchControls() {
     button.disabled = !enabled;
     button.classList.toggle("active", activeTouches.has(button.dataset.input));
   }
+  $("flight-hint").hidden = !adminPowers.flight;
+  $("touch-descend").hidden = !adminPowers.flight;
 }
 
 function clearInput() {
@@ -732,7 +749,8 @@ window.addEventListener("keydown", (event) => {
     retry();
     return;
   }
-  const action = keyMap[event.code];
+  const action = keyMap[event.code] ||
+    (adminPowers.flight && ["ArrowDown", "KeyS"].includes(event.code) ? "descend" : null);
   if (!action || (event.target instanceof HTMLButtonElement && event.code === "Space")) return;
   event.preventDefault();
   if (!event.repeat) press(event.code, action);
@@ -753,6 +771,15 @@ window.addEventListener("pagehide", () => {
 });
 game.querySelector(".touch-controls").addEventListener("contextmenu", (event) => event.preventDefault());
 for (const button of touchButtons) {
+  button.addEventListener("keydown", event => {
+    if (event.repeat && ["Enter", "Space"].includes(event.code)) event.preventDefault();
+  });
+  button.addEventListener("click", event => {
+    if (event.detail !== 0 || !acceptsInput() || paused) return;
+    press("button-action", button.dataset.input);
+    held.delete("button-action");
+    syncTouchControls();
+  });
   button.addEventListener("pointerdown", (event) => {
     if (button.disabled || event.button !== 0) return;
     event.preventDefault();

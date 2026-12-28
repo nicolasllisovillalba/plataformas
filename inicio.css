@@ -116,6 +116,8 @@
 .battle-result h2 { font: 700 clamp(25px, 4vw, 45px) Georgia, serif; color: #ffdf9a; margin: 0; }
 .battle-result p { color: #ebd7ca; margin: 0 0 10px; }
 #battle-reward { color: #ffdf91; font-weight: 700; margin-bottom: 5px; background: #503a26; border: 1px solid #a47743; padding: 6px 13px; border-radius: 7px; }
+#battle-reward.coin-loss { color: #ffc1ba; background: #4a2d32; border-color: #9c5e65; }
+.flight-hint { position: absolute; bottom: 8px; left: 8px; max-width: calc(100% - 16px); margin: 0; padding: 5px 9px; color: #c8f2e4; background: #233a34ed; border-radius: 6px; font-size: 12px; pointer-events: none; }
 .admin-dialog { width: min(440px, calc(100vw - 30px)); max-height: 90vh; overflow: auto; border: 1px solid #766451; border-radius: 14px; padding: 24px; color: var(--ink); background: #211a23; box-shadow: 0 20px 70px #08080bd4; }
 .admin-dialog::backdrop { background: #0e0a13cc; }
 .admin-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
@@ -125,6 +127,12 @@
 .admin-dialog input { min-width: 0; width: 100%; padding: 10px 12px; font: 600 16px Consolas, monospace; background: #17141a; border: 1px solid #73606c; border-radius: 7px; color: #fff1d7; }
 .admin-dialog .primary { margin: 0; }
 .admin-row { display: flex; gap: 9px; }
+.admin-powers { display: grid; gap: 7px; }
+.admin-powers button { justify-content: space-between; gap: 10px; text-align: left; }
+.admin-powers button[aria-pressed="true"] { border-color: #aecc9d; background: #394d3e; }
+.admin-powers span { font-size: 11px; color: #d7ecce; }
+.admin-actions { flex-wrap: wrap; }
+.admin-actions button { padding: 8px 11px; min-height: 36px; font-size: 12px; }
 .admin-wallet { display: flex; align-items: center; justify-content: space-between; border: 1px solid #6d5943; padding: 12px; background: #342a24; border-radius: 7px; color: #ffdf97; }
 #admin-status { font-size: 13px; min-height: 1em; margin: 12px 0 0; color: #ecd3b7; }
 @media (max-width: 800px) {
@@ -157,5 +165,8 @@
 @media (any-pointer: coarse) {
   .battle-touch { display: flex; }
   .battle-controls { display: none; }
+}
+@media (any-pointer: coarse) and (orientation: portrait) {
+  .touch-controls .touch-actions { flex-wrap: wrap; justify-content: flex-end; }
 }
 @media (prefers-reduced-motion: reduce) { .skin-card:hover { transform: none; } }

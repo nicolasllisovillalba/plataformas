@@ -36,7 +36,7 @@ const online = (() => {
   let lostConnection = false;
   let quickTimer = null;
   let bot = null;
-  let roundReward = 0;
+  let roundReward = null;
 
   function stopQuickTimer() {
     clearTimeout(quickTimer);
@@ -60,7 +60,7 @@ const online = (() => {
     match = null;
     hosting = false;
     bot = null;
-    roundReward = 0;
+    roundReward = null;
     lostConnection = false;
     ready = [false, false];
     localInput = freshInput();
@@ -168,7 +168,7 @@ const online = (() => {
     localInput = freshInput();
     lastTick = lastPacket = lastReceived = performance.now();
     lostConnection = false;
-    roundReward = 0;
+    roundReward = null;
     arena.focus({ preventScroll: true });
   }
   function createPlayer(index, skin) {
@@ -218,10 +218,10 @@ const online = (() => {
     else send({ type: "ready", ready });
   }
   function settleBattle() {
-    if (!match || match.winner === null || roundReward) return;
+    if (!match || match.winner === null || roundReward !== null) return;
     const local = hosting ? 0 : 1;
-    roundReward = match.winner === local ? (bot ? 25 : 50) : match.winner === -1 ? (bot ? 10 : 25) : (bot ? 5 : 10);
-    recordBattleReward(match.duelId, roundReward);
+    const change = match.winner === local ? 10 : match.winner === -1 ? 0 : -7;
+    roundReward = recordBattleReward(match.duelId, change);
   }
 
   function acceptHostConnection(conn, token) {
@@ -588,8 +588,11 @@ const online = (() => {
     $("battle-result-title").textContent = match.winner === -1 ? "¡Empate!" : match.winner === local ? "¡Victoria!" : "Derrota";
     $("battle-result-text").textContent = !lostConnection && ready[local] ? "Esperando la revancha del rival." :
       ready[1 - local] ? "Tu rival quiere una revancha." : "Marcador final: " + match.score[local] + " — " + match.score[1 - local];
-    $("battle-reward").textContent = "+" + roundReward + " monedas";
-    $("battle-reward").hidden = !roundReward;
+    const amount = Math.abs(roundReward);
+    $("battle-reward").textContent = roundReward === 0 ? "Sin cambio de monedas" :
+      (roundReward > 0 ? "+" : "−") + amount + (amount === 1 ? " moneda" : " monedas");
+    $("battle-reward").hidden = roundReward === null;
+    $("battle-reward").classList.toggle("coin-loss", roundReward < 0);
     $("battle-rematch").disabled = ready[local] || lostConnection;
     $("battle-result").hidden = false;
   }

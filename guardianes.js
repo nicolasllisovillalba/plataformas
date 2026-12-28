@@ -128,7 +128,6 @@ function updateWeapon() {
 function swapWeapon() {
   attackSequence++;
   updateWeapon();
-  recordWeaponChange();
   note(240, 0, .08, .025, "square", 195);
 }
 function updateBossHud() {
@@ -181,7 +180,8 @@ function loadArena() {
     state: "rest", timer: .45, glow: 0, defeat: 0, aimX: 0, aimY: 0,
     ...bossPosition(0, guardian)
   };
-  updateBossHud();
+  if (adminPowers.instantGuardians) defeatActiveGuardian();
+  else updateBossHud();
 }
 function startChallenge() {
   exitFrom = prince.x;
@@ -196,7 +196,7 @@ function enterArena(animate = true) {
   overlay(null);
   loadArena();
   setPhase(animate ? "arena-intro" : "arena");
-  $("announcement").textContent = "Guardián: " + fight.name + ". Usa F, X o el botón Atacar. Usa las paredes para cubrirte.";
+  if (fight.hp) $("announcement").textContent = "Guardián: " + fight.name + ". Usa F, X o el botón Atacar. Usa las paredes para cubrirte.";
   $("pause").setAttribute("aria-label", "Pausar");
   canvas.focus({ preventScroll: true });
   if (animate) {
@@ -206,7 +206,7 @@ function enterArena(animate = true) {
 }
 
 function damagePlayer() {
-  if (hurtTime > 0 || health === 0) return;
+  if (adminPowers.invulnerable || hurtTime > 0 || health === 0) return;
   hurtTime = .95;
   health--;
   updateHealth();
@@ -373,6 +373,9 @@ function hitBoss(shot) {
   }
   updateBossHud();
   return true;
+}
+function defeatActiveGuardian() {
+  return !!fight?.hp && hitBoss({ x: fight.x, y: fight.y, size: 0, damage: fight.hp });
 }
 function shotHitsWall(shot) {
   return walls.some(({ x, y, width }) =>
