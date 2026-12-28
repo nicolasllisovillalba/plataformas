@@ -144,6 +144,10 @@ const saveKey = "principe-de-brasas/1";
 function readSave() {
   try {
     const saved = JSON.parse(localStorage.getItem(saveKey));
+    const equipped = validSkin(saved?.skin);
+    const ownedSkins = Array.isArray(saved?.ownedSkins)
+      ? [...new Set(["prince", ...saved.ownedSkins.filter(id => id === validSkin(id))])]
+      : [...new Set(["prince", equipped])];
     return {
       cleared: Number.isInteger(saved?.cleared) ? clamp(saved.cleared, 0, rooms.length) : 0,
       falls: Number.isInteger(saved?.falls) && saved.falls >= 0 ? saved.falls : 0,
@@ -151,10 +155,17 @@ function readSave() {
       sound: saved?.sound === true,
       coins: Number.isSafeInteger(saved?.coins) && saved.coins >= 0 ? saved.coins : 0,
       storyRewarded: saved?.storyRewarded === true,
-      skin: validSkin(saved?.skin)
+      skin: ownedSkins.includes(equipped) ? equipped : "prince",
+      ownedSkins,
+      allRoomsUnlocked: saved?.allRoomsUnlocked === true,
+      battleRewards: Array.isArray(saved?.battleRewards)
+        ? saved.battleRewards.filter(id => typeof id === "string" && /^[a-z0-9-]{12,64}$/.test(id)).slice(-100) : []
     };
   } catch {
-    return { cleared: 0, falls: 0, seconds: 0, sound: false, coins: 0, storyRewarded: false, skin: "prince" };
+    return {
+      cleared: 0, falls: 0, seconds: 0, sound: false, coins: 0, storyRewarded: false,
+      skin: "prince", ownedSkins: ["prince"], allRoomsUnlocked: false, battleRewards: []
+    };
   }
 }
 const saved = readSave();
@@ -192,6 +203,20 @@ function updateWallet() {
   const progress = $("home-progress");
   if (progress) progress.textContent = saved.cleared + " de " + rooms.length + " completadas";
 }
+function walletChanged() {
+  keepProgress();
+  updateWallet();
+  window.dispatchEvent(new Event("wallet-change"));
+}
+function creditCoins(amount) {
+  saved.coins = Math.min(Number.MAX_SAFE_INTEGER, saved.coins + amount);
+  walletChanged();
+}
+function recordBattleReward(roundId, amount) {
+  if (saved.battleRewards.includes(roundId)) return;
+  saved.battleRewards = [...saved.battleRewards.slice(-99), roundId];
+  creditCoins(amount);
+}
 function asTime(seconds) {
   const total = Math.floor(seconds);
   return pad(Math.floor(total / 60)) + ":" + pad(total % 60);
@@ -227,7 +252,7 @@ function updateHud() {
   $("pause").disabled = !canPause();
   updateWallet();
   for (const [i, button] of roomButtons.entries()) {
-    const blocked = i > saved.cleared;
+    const blocked = !saved.allRoomsUnlocked && i > saved.cleared;
     const done = i < saved.cleared;
     button.disabled = blocked;
     button.classList.toggle("done", done);
@@ -342,7 +367,7 @@ function setPhase(next) {
 }
 
 function enterRoom(i, entry = true) {
-  if (i < 0 || i >= rooms.length || i > saved.cleared) return;
+  if (i < 0 || i >= rooms.length || (!saved.allRoomsUnlocked && i > saved.cleared)) return;
   paused = false;
   clearInput();
   overlay(null);
@@ -389,9 +414,9 @@ function clearRoom() {
   clearInput();
   saved.cleared = Math.max(saved.cleared, roomIndex + 1);
   if (roomIndex === rooms.length - 1 && !saved.storyRewarded) {
-    saved.coins += 200;
     saved.storyRewarded = true;
     storyReward = 200;
+    creditCoins(200);
   }
   keepProgress();
   updateHud();
@@ -550,6 +575,10 @@ function tick(dt) {
   time += dt;
   sceneTime += dt;
   recoil = Math.max(0, recoil - dt);
+  if (heroAttack) {
+    heroAttack.age += dt;
+    if (heroAttack.age >= combatMoves[heroAttack.id].duration) heroAttack = null;
+  }
   hurtTime = Math.max(0, hurtTime - dt);
   jumpGlow = Math.max(0, jumpGlow - dt * 2);
   landSquash = Math.max(0, landSquash - dt * 1.25);
@@ -675,6 +704,7 @@ fullscreenButton.addEventListener("click", async () => {
 });
 document.addEventListener("fullscreenchange", () => setExpanded(document.fullscreenElement === game));
 window.addEventListener("keydown", (event) => {
+  if ($("admin-dialog").open) return;
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.code === "Escape" && game.classList.contains("expanded") && !document.fullscreenElement) {
     event.preventDefault();
@@ -912,8 +942,8 @@ function drawDoor(x, y, open, entrance = false, glow = true) {
   }
   rect(x - 29, y - 2, 58, 3, entrance ? "#77717a" : "#bd8a70");
 }
-function sprite(x, y, face, mode, stride, princess = false, reach = 0, smile = false, skinId = saved.skin) {
-  if (!princess && drawSkin(ctx, skinId, x, y, face, mode, stride)) return;
+function sprite(x, y, face, mode, stride, princess = false, reach = 0, smile = false, skinId = saved.skin, attack = null) {
+  if (!princess && drawSkin(ctx, skinId, x, y, face, mode, stride, 50, attack)) return;
   ctx.save();
   const air = mode === "air";
   const running = mode === "run";

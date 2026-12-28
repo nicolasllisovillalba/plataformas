@@ -10,8 +10,10 @@ const online = (() => {
   ];
   const cover = [{ x: 325, y: 397, width: 29, bottom: 440 }, { x: 606, y: 397, width: 29, bottom: 440 }];
   const supports = floor.concat(cover);
-  const namespace = "principe-brasas-nicolas-navidad-v1";
-  const secondsPerMatch = 90;
+  const namespace = "principe-brasas-nicolas-navidad-v2";
+  const totalRounds = 5;
+  const secondsPerRound = 40;
+  const roundBreak = 2.4;
   const maxHealth = 5;
   const allowedCodes = /^[A-Z0-9]{6}$/;
   const localKeys = new Map();
@@ -32,21 +34,33 @@ const online = (() => {
   let guestAppearance = "prince";
   let busy = false;
   let lostConnection = false;
+  let quickTimer = null;
+  let bot = null;
+  let roundReward = 0;
+
+  function stopQuickTimer() {
+    clearTimeout(quickTimer);
+    quickTimer = null;
+  }
 
   function status(message) { $("online-status").textContent = message; }
   function setBusy(value) {
     busy = value;
     for (const id of ["quick-match", "create-room", "room-code"]) $(id).disabled = value;
     $("join-form").querySelector("button").disabled = value;
+    $("start-practice").hidden = value;
     $("cancel-online").hidden = !value;
   }
   function resetConnection() {
+    stopQuickTimer();
     generation++;
     const oldLink = link;
     const oldPeer = peer;
     link = peer = null;
     match = null;
     hosting = false;
+    bot = null;
+    roundReward = 0;
     lostConnection = false;
     ready = [false, false];
     localInput = freshInput();
@@ -56,6 +70,8 @@ const online = (() => {
     $("battle-view").hidden = true;
     $("online-lobby").hidden = false;
     $("battle-result").hidden = true;
+    $("battle-reward").hidden = true;
+    $("battle-between-rounds").hidden = true;
     setBusy(false);
     if (oldLink) oldLink.close();
     if (oldPeer) oldPeer.destroy();
@@ -81,6 +97,11 @@ const online = (() => {
   }
   function connectionLost(message = "Tu rival se ha desconectado.") {
     if ($("battle-view").hidden) return;
+    if (match && match.winner !== null) {
+      lostConnection = true;
+      $("battle-rematch").disabled = true;
+      return;
+    }
     lostConnection = true;
     $("battle-result-title").textContent = "Conexión cerrada";
     $("battle-result-text").textContent = message;
@@ -123,7 +144,7 @@ const online = (() => {
       instance.on("disconnected", () => {
         if (!active(token) || instance !== peer || instance.destroyed) return;
         if (instance.open || link?.open) return;
-        if (hosting && !match) roomError("Se perdió la conexión a la sala. Crea otra.");
+        if (hosting && !match && !quickTimer) roomError("Se perdió la conexión a la sala. Crea otra.");
       });
     });
   }
@@ -134,28 +155,39 @@ const online = (() => {
   }
   const inviteId = code => namespace + "-sala-" + code;
   function showBattle() {
+    stopQuickTimer();
     $("online-lobby").hidden = true;
     $("battle-view").hidden = false;
     $("battle-result").hidden = true;
+    $("battle-reward").hidden = true;
+    $("battle-between-rounds").hidden = true;
+    $("battle-rival-name").textContent = bot ? "Rival de práctica" : "Rival";
     $("battle-rematch").disabled = false;
     $("battle-rematch").textContent = "Revancha";
     localKeys.clear();
     localInput = freshInput();
     lastTick = lastPacket = lastReceived = performance.now();
     lostConnection = false;
+    roundReward = 0;
     arena.focus({ preventScroll: true });
   }
   function createPlayer(index, skin) {
     return {
       x: index === 0 ? 105 : 855, y: 440, vx: 0, vy: 0,
       face: index === 0 ? 1 : -1, stride: 0, ground: true,
-      airJump: true, health: maxHealth, cooldown: 0, grace: 0, skin: validSkin(skin), jumpSeen: 0
+      airJump: true, health: maxHealth, cooldown: 0, grace: 0, skin: validSkin(skin), jumpSeen: 0,
+      attack: null, attackSequence: 0
     };
   }
   function newMatch() {
     inputs = [freshInput(), freshInput()];
     ready = [false, false];
-    match = { players: [createPlayer(0, saved.skin), createPlayer(1, guestAppearance)], shots: [], remaining: secondsPerMatch, winner: null };
+    if (bot) bot = practiceRival();
+    const duelId = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2, "0")).join("");
+    match = {
+      duelId, players: [createPlayer(0, saved.skin), createPlayer(1, guestAppearance)], shots: [],
+      remaining: secondsPerRound, round: 1, score: [0, 0], intermission: 0, roundResult: null, winner: null
+    };
     showBattle();
     send({ type: "welcome", state: match });
   }
@@ -168,16 +200,28 @@ const online = (() => {
   }
   function validState(data) {
     return data && Array.isArray(data.players) && data.players.length === 2 &&
+      typeof data.duelId === "string" && /^[a-f0-9]{24}$/.test(data.duelId) &&
       Array.isArray(data.shots) && data.shots.length <= 60 &&
       Number.isFinite(data.remaining) && [null, -1, 0, 1].includes(data.winner) &&
+      Number.isInteger(data.round) && data.round >= 1 && data.round <= totalRounds &&
+      Number.isFinite(data.intermission) && [null, -1, 0, 1].includes(data.roundResult) &&
+      Array.isArray(data.score) && data.score.length === 2 && data.score.every(Number.isFinite) &&
       data.players.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y) &&
-        Number.isFinite(p.health) && Number.isFinite(p.stride)) &&
+        Number.isFinite(p.health) && Number.isFinite(p.stride) &&
+        (!p.attack || (Object.hasOwn(combatMoves, p.attack.id) && Number.isFinite(p.attack.age)))) &&
       data.shots.every(s => s && Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.vx));
   }
   function updateReadiness(index) {
     ready[index] = true;
+    if (bot) ready[1] = true;
     if (ready[0] && ready[1]) newMatch();
     else send({ type: "ready", ready });
+  }
+  function settleBattle() {
+    if (!match || match.winner === null || roundReward) return;
+    const local = hosting ? 0 : 1;
+    roundReward = match.winner === local ? (bot ? 25 : 50) : match.winner === -1 ? (bot ? 10 : 25) : (bot ? 5 : 10);
+    recordBattleReward(match.duelId, roundReward);
   }
 
   function acceptHostConnection(conn, token) {
@@ -258,6 +302,7 @@ const online = (() => {
           match = packet.state;
           ready = [false, false];
           showBattle();
+          settleBattle();
           if (!joined) {
             done = joined = true;
             clearTimeout(timeout);
@@ -265,6 +310,7 @@ const online = (() => {
           }
         } else if (joined && packet.type === "state" && validState(packet.state)) {
           match = packet.state;
+          settleBattle();
         } else if (joined && packet.type === "ready" && Array.isArray(packet.ready)) {
           ready = packet.ready.map(value => value === true);
         }
@@ -306,11 +352,24 @@ const online = (() => {
       if (active(token)) roomError(error.type === "busy" ? "La sala ya tiene dos jugadores." : networkMessage(error));
     }
   }
+  function startPractice() {
+    resetConnection();
+    hosting = true;
+    bot = practiceRival();
+    const rivals = skinCatalog.filter(skin => skin.id !== saved.skin);
+    guestAppearance = rivals[Math.floor(Math.random() * rivals.length)].id;
+    newMatch();
+    $("announcement").textContent = "Empieza el duelo de práctica contra un rival automático.";
+  }
   async function quickMatch() {
     if (busy) return;
     resetConnection();
     setBusy(true);
     const token = generation;
+    quickTimer = setTimeout(() => {
+      if (!active(token) || match) return;
+      startPractice();
+    }, 10000);
     for (let slot = 1; slot <= 8 && active(token); slot++) {
       status("Buscando un rival online...");
       const id = namespace + "-rapida-" + slot;
@@ -320,7 +379,10 @@ const online = (() => {
         return;
       } catch (error) {
         if (!active(token)) return;
-        if (error.type !== "unavailable-id") { roomError(networkMessage(error)); return; }
+        if (error.type !== "unavailable-id") {
+          status("Esperando rival. La partida de práctica comenzará al cumplirse los 10 segundos.");
+          return;
+        }
       }
       status("Intentando unirme a una partida...");
       try {
@@ -333,7 +395,7 @@ const online = (() => {
         }
       }
     }
-    if (active(token)) roomError("No hay salas libres. Inténtalo otra vez o crea una sala privada.");
+    if (active(token)) status("No hay salas libres. Preparando el duelo de práctica...");
   }
 
   function movePlayer(player, input, dt, index) {
@@ -371,27 +433,84 @@ const online = (() => {
     } else player.stride += Math.abs(player.vx) * dt * .065;
     player.grace = Math.max(0, player.grace - dt);
     player.cooldown = Math.max(0, player.cooldown - dt);
+    if (player.attack) {
+      player.attack.age += dt;
+      if (player.attack.age >= combatMoves[player.attack.id].duration) player.attack = null;
+    }
     if (player.y > 485) {
       const health = player.health - 1;
       const jumpSeen = input.jump;
       Object.assign(player, createPlayer(index, player.skin), { health, grace: .9, jumpSeen });
     }
     if (input.fire && player.cooldown === 0 && player.health > 0) {
-      match.shots.push({ x: player.x + player.face * 18, y: player.y - 23, vx: player.face * 760, owner: index, life: 1.15 });
-      player.cooldown = .29;
+      const move = equippedMove(player.skin, player.attackSequence++);
+      player.attack = { id: move.id, face: player.face, age: 0, landed: false };
+      if (!move.range) {
+        match.shots.push({ x: player.x + player.face * 18, y: player.y - 23, vx: player.face * 760, owner: index, life: 1.15 });
+      }
+      player.cooldown = move.range ? move.cooldown : .36;
     }
+  }
+  function obstacleAt(x, y) {
+    return cover.some(wall => x >= wall.x - 4 && x <= wall.x + wall.width + 4 &&
+      y >= wall.y && y <= wall.bottom);
+  }
+  function activeStrike(player, target) {
+    if (!player.attack || target.grace || (target.x - player.x) * player.attack.face < -4) return false;
+    const contact = strikePoint(player, player.attack, target.x, target.y - 24);
+    return contact && Math.abs(contact.x - target.x) < 14 && contact.y > target.y - 48 && contact.y < target.y &&
+      !obstacleAt((player.x + contact.x) / 2, contact.y) && !obstacleAt(contact.x, contact.y);
+  }
+  function finishRound() {
+    const [a, b] = match.players.map(p => p.health);
+    match.roundResult = a === b ? -1 : a > b ? 0 : 1;
+    if (match.roundResult !== -1) match.score[match.roundResult]++;
+    if (match.round < totalRounds) {
+      match.intermission = roundBreak;
+      match.shots = [];
+    } else {
+      const [left, right] = match.score;
+      match.winner = left === right ? -1 : left > right ? 0 : 1;
+      settleBattle();
+    }
+  }
+  function nextRound() {
+    match.round++;
+    match.roundResult = null;
+    match.remaining = secondsPerRound;
+    if (bot) {
+      bot = practiceRival();
+      inputs[1] = freshInput();
+    }
+    match.players = match.players.map((player, index) => ({
+      ...createPlayer(index, player.skin),
+      jumpSeen: inputs[index].jump
+    }));
   }
   function simulate(dt) {
     if (!match || match.winner !== null || lostConnection) return;
     inputs[0] = localInput;
+    if (match.intermission > 0) {
+      match.intermission = Math.max(0, match.intermission - dt);
+      if (!match.intermission) nextRound();
+      return;
+    }
+    if (bot) inputs[1] = bot(dt, match, supports, cover);
     match.remaining = Math.max(0, match.remaining - dt);
     for (let i = 0; i < 2; i++) movePlayer(match.players[i], inputs[i], dt, i);
+    const meleeHits = match.players.map((player, index) => activeStrike(player, match.players[1 - index]));
+    for (const [index, hit] of meleeHits.entries()) {
+      if (!hit) continue;
+      match.players[index].attack.landed = true;
+      const target = match.players[1 - index];
+      target.health--;
+      target.grace = .36;
+    }
     match.shots = match.shots.filter(shot => {
       shot.x += shot.vx * dt;
       shot.life -= dt;
       if (shot.life <= 0 || shot.x < 12 || shot.x > 948) return false;
-      if (cover.some(wall => shot.x >= wall.x - 4 && shot.x <= wall.x + wall.width + 4 &&
-        shot.y >= wall.y && shot.y <= wall.bottom)) return false;
+      if (obstacleAt(shot.x, shot.y)) return false;
       const player = match.players[1 - shot.owner];
       if (Math.abs(shot.x - player.x) < 14 && shot.y >= player.y - 48 && shot.y <= player.y) {
         if (player.grace === 0) { player.health--; player.grace = .32; }
@@ -400,8 +519,7 @@ const online = (() => {
       return true;
     });
     if (match.players.some(p => p.health <= 0) || match.remaining <= 0) {
-      const [a, b] = match.players.map(p => p.health);
-      match.winner = a === b ? -1 : a > b ? 0 : 1;
+      finishRound();
     }
   }
 
@@ -458,11 +576,21 @@ const online = (() => {
     $("battle-health-you").style.width = 100 * clamp(player.health / maxHealth, 0, 1) + "%";
     $("battle-health-rival").style.width = 100 * clamp(rival.health / maxHealth, 0, 1) + "%";
     $("battle-clock").textContent = asTime(Math.ceil(match.remaining)).replace(/^0/, "");
-    if (match.winner === null || lostConnection) return;
+    $("battle-round").textContent = "Ronda " + match.round + " / " + totalRounds;
+    $("battle-score").textContent = match.score[local] + " — " + match.score[1 - local];
+    $("battle-between-rounds").hidden = !(match.intermission > 0) || lostConnection;
+    if (match.intermission > 0 && !lostConnection) {
+      $("battle-round-result").textContent = match.roundResult === -1 ? "Ronda empatada" :
+        match.roundResult === local ? "Ronda ganada" : "Ronda perdida";
+      $("battle-next-round").textContent = "Ronda " + (match.round + 1) + " en " + Math.ceil(match.intermission) + " s";
+    }
+    if (match.winner === null) return;
     $("battle-result-title").textContent = match.winner === -1 ? "¡Empate!" : match.winner === local ? "¡Victoria!" : "Derrota";
-    $("battle-result-text").textContent = ready[local] ? "Esperando la revancha del rival." :
-      ready[1 - local] ? "Tu rival quiere una revancha." : "El duelo ha terminado.";
-    $("battle-rematch").disabled = ready[local];
+    $("battle-result-text").textContent = !lostConnection && ready[local] ? "Esperando la revancha del rival." :
+      ready[1 - local] ? "Tu rival quiere una revancha." : "Marcador final: " + match.score[local] + " — " + match.score[1 - local];
+    $("battle-reward").textContent = "+" + roundReward + " monedas";
+    $("battle-reward").hidden = !roundReward;
+    $("battle-rematch").disabled = ready[local] || lostConnection;
     $("battle-result").hidden = false;
   }
   function drawArena(now) {
@@ -516,7 +644,9 @@ const online = (() => {
     for (const [i, player] of match.players.entries()) {
       if (player.grace && Math.floor(now / 70) % 2) painter.globalAlpha = .5;
       const mode = player.ground ? Math.abs(player.vx) > 25 ? "walk" : "rest" : "air";
-      renderPlayerSkin(painter, validSkin(player.skin), player.x, player.y, player.face, mode, player.stride, 50);
+      const facing = player.attack?.face ?? player.face;
+      renderPlayerSkin(painter, validSkin(player.skin), player.x, player.y, facing, mode, player.stride, 50, player.attack);
+      drawWeaponTrail(painter, player.x, player.y, facing, player.attack);
       painter.globalAlpha = 1;
       painter.font = "700 12px Trebuchet MS";
       painter.textAlign = "center";
@@ -539,7 +669,7 @@ const online = (() => {
     const now = performance.now();
     const elapsed = Math.min(.13, (now - lastTick) / 1000);
     lastTick = now;
-    if (!lostConnection && now - lastReceived > 18000) { connectionLost("Se perdió la respuesta del rival."); return; }
+    if (!bot && !lostConnection && now - lastReceived > 18000) { connectionLost("Se perdió la respuesta del rival."); return; }
     if (hosting && !lostConnection) {
       const count = Math.max(1, Math.ceil(elapsed / (1 / 120)));
       for (let i = 0; i < count; i++) simulate(elapsed / count);
@@ -561,6 +691,7 @@ const online = (() => {
 
   $("create-room").addEventListener("click", createRoom);
   $("quick-match").addEventListener("click", quickMatch);
+  $("start-practice").addEventListener("click", () => { if (!busy) startPractice(); });
   $("join-form").addEventListener("submit", event => {
     event.preventDefault();
     joinRoom($("room-code").value.trim().toUpperCase());

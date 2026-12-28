@@ -56,12 +56,6 @@ const orbLayouts = [
   [[477, 215, 25, 2.95]], [[476, 237, 32, 3.05], [803, 107, 24, 3.4]],
   [[466, 212, 29, 2.9], [754, 101, 33, 3.18]]
 ];
-const arsenal = [
-  { name: "Pistola de brasas", short: "Brasas", cooldown: .24, speed: 840, spread: [0], life: 1.38, damage: 1, size: 3, tint: "#ffd38c" },
-  { name: "Pistola doble", short: "Doble", cooldown: .39, speed: 740, spread: [-.045, .045], life: 1.38, damage: 1, size: 3, tint: "#9ceee2" },
-  { name: "Ráfaga de corto alcance", short: "Ráfaga", cooldown: .12, speed: 950, spread: [0], life: .46, damage: 1, size: 2, tint: "#c8b3ff" },
-  { name: "Cañón pesado", short: "Cañón", cooldown: .72, speed: 620, spread: [0], life: 1.55, damage: 3, size: 6, tint: "#ff9877" }
-];
 jetLayouts.push(
   [[328, 128, 3.1, 1], [702, 184, 3.4, 1.5]],
   [[355, 170, 3.1, 1.1], [633, 210, 3.3, 2.3]],
@@ -95,7 +89,8 @@ let fight = null;
 let danger = [];
 let playerShots = [];
 let hostileShots = [];
-let weaponIndex = 0;
+let attackSequence = 0;
+let heroAttack = null;
 let fireCooldown = 0;
 let recoil = 0;
 let hurtTime = 0;
@@ -108,9 +103,12 @@ function resetCombat() {
   danger = [];
   playerShots = [];
   hostileShots = [];
+  attackSequence = 0;
+  heroAttack = null;
   fireCooldown = recoil = hurtTime = jumpGlow = landSquash = 0;
   health = 3;
   updateHealth();
+  updateWeapon();
   updateBossHud();
 }
 function updateHealth() {
@@ -119,17 +117,18 @@ function updateHealth() {
   for (let i = 0; i < node.children.length; i++) node.children[i].classList.toggle("empty", i >= health);
 }
 function updateWeapon() {
-  const weapon = arsenal[weaponIndex];
-  $("weapon-name").textContent = weapon.short;
+  const weapon = equippedMove(saved.skin, attackSequence);
+  $("weapon-name").textContent = weapon.name;
   $("weapon").title = weapon.name + " · Cambiar con Q";
   const label = weapon.name + ". Cambiar arma";
   $("weapon").setAttribute("aria-label", label);
-  $("touch-weapon").textContent = weapon.short;
+  $("touch-weapon").textContent = weapon.name;
   $("touch-weapon").setAttribute("aria-label", label);
 }
 function swapWeapon() {
-  weaponIndex = (weaponIndex + 1) % arsenal.length;
+  attackSequence++;
   updateWeapon();
+  recordWeaponChange();
   note(240, 0, .08, .025, "square", 195);
 }
 function updateBossHud() {
@@ -197,7 +196,7 @@ function enterArena(animate = true) {
   overlay(null);
   loadArena();
   setPhase(animate ? "arena-intro" : "arena");
-  $("announcement").textContent = "Guardián: " + fight.name + ". Usa F, X o el botón Disparar. Usa las paredes para cubrirte.";
+  $("announcement").textContent = "Guardián: " + fight.name + ". Usa F, X o el botón Atacar. Usa las paredes para cubrirte.";
   $("pause").setAttribute("aria-label", "Pausar");
   canvas.focus({ preventScroll: true });
   if (animate) {
@@ -245,22 +244,25 @@ function checkHazards() {
   }
 }
 
-function shoot() {
-  const gun = arsenal[weaponIndex];
+function attackGuardian() {
+  const move = equippedMove(saved.skin, attackSequence++);
   const face = prince.face;
   const x = prince.x + 19 * face;
   const y = prince.y - 23;
-  for (const angle of gun.spread) {
+  heroAttack = { id: move.id, age: 0, face, landed: false };
+  fireCooldown = move.cooldown;
+  if (move.range) {
+    note(move.id === "sword" ? 350 : 178, 0, .13, .025, "triangle", 94);
+    if (saved.skin === "winter") updateWeapon();
+  } else {
     playerShots.push({
-      x, y, vx: Math.cos(angle) * gun.speed * face, vy: Math.sin(angle) * gun.speed,
-      life: gun.life, damage: gun.damage, size: gun.size, tint: gun.tint
+      x, y, vx: 840 * face, vy: 0, life: 1.38, damage: move.damage, size: 3, tint: move.tint
     });
+    recoil = .13;
+    note(420, 0, .105, .035, "triangle", 163);
+    for (let i = 0; i < 4; i++) particle(x, y, face * 72 + Math.random() * 55 - 27,
+      Math.random() * 45 - 30, .17, move.tint, 2 + i % 2);
   }
-  fireCooldown = gun.cooldown;
-  recoil = .13;
-  note(420, 0, .105, .035, "triangle", gun.damage > 1 ? 90 : 163);
-  for (let i = 0; i < 4; i++) particle(x, y, face * 72 + Math.random() * 55 - 27,
-    Math.random() * 45 - 30, .17, gun.tint, 2 + i % 2);
 }
 function hostile(x, y, vx, vy, gravity = 0, size = 8, tint = fight.tint) {
   hostileShots.push({ x, y, vx, vy, gravity, size, tint, life: 4.1 });
@@ -384,8 +386,15 @@ function updateCombat(dt) {
   if (phase === "fall") return;
 
   fireCooldown = Math.max(0, fireCooldown - dt);
-  if (down("fire") && fireCooldown === 0) shoot();
+  if (down("fire") && fireCooldown === 0) attackGuardian();
   tickBoss(dt);
+  if (heroAttack && fight?.hp && (fight.x - prince.x) * heroAttack.face > -4) {
+    const move = combatMoves[heroAttack.id];
+    const contact = strikePoint(prince, heroAttack, fight.x, fight.y);
+    if (contact && !shotHitsWall({ ...contact, size: 1 })) {
+      heroAttack.landed = hitBoss({ ...contact, size: 7, damage: move.damage });
+    }
+  }
 
   playerShots = playerShots.filter((shot) => {
     shot.x += shot.vx * dt;
@@ -1028,21 +1037,23 @@ function drawHero() {
   ctx.translate(x, y);
   const squash = motion.matches ? 0 : landSquash * 1.1 - jumpGlow * .17;
   ctx.scale(1 + squash * .65, 1 - squash);
-  sprite(0, 0, face, mode, stride);
-  if (phase !== "menu") {
+  const attackFace = heroAttack?.face ?? face;
+  sprite(0, 0, attackFace, mode, stride, false, 0, false, saved.skin, heroAttack);
+  if (phase !== "menu" && saved.skin === "prince") {
     ctx.save();
     ctx.translate(5 * face, -22);
     ctx.scale(face, 1);
     const kick = recoil * 29;
     rect(-2-kick, 0, 6, 6, "#442a36");
     rect(-1-kick, -3, 16, 5, "#201b2b");
-    rect(1-kick, -3, 12, 3, arsenal[weaponIndex].tint);
+    rect(1-kick, -3, 12, 3, combatMoves.ember.tint);
     rect(12-kick, -2, 4, 3, "#fff2bb");
     if (recoil > .067) {
-      wash(17, -1, 18, arsenal[weaponIndex].tint + "ab");
+      wash(17, -1, 18, combatMoves.ember.tint + "ab");
       poly([[14,-1],[21,-6],[26,-1],[21,4]], "#fff4bb");
     }
     ctx.restore();
   }
+  drawWeaponTrail(ctx, 0, 0, attackFace, heroAttack);
   ctx.restore();
 }

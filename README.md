@@ -4,12 +4,13 @@ Juego de plataformas 2D con 30 habitaciones, dos saltos seguidos, guardianes, ci
 
 - **Jugar:** [GitHub Pages](https://nicolasllisovillalba.github.io/plataformas/)
 - **Historia:** supera las 30 habitaciones para recibir 200 monedas la primera vez. La partida, las monedas y la skin elegida se guardan en el navegador.
-- **Arena online:** pulsa **Buscar rival** para una partida rápida o **Crear sala** para jugar con un amigo. Comparte el código de seis caracteres y tu amigo puede usar **Unirme**. Cada duelo dura como máximo 90 segundos.
-- **Skins:** el príncipe clásico y las dos imágenes proporcionadas se pueden equipar gratuitamente en el inicio.
+- **Arena online:** pulsa **Buscar rival** para una partida rápida o **Crear sala** para jugar con un amigo. Comparte el código de seis caracteres para que pueda unirse. Si la búsqueda rápida llega a 10 segundos, empieza un entrenamiento contra un rival automático.
+- **Rondas y monedas:** cada duelo consta de cinco rondas de hasta 40 segundos. En línea se conceden 50 monedas por victoria, 25 por empate y 10 por derrota. En práctica se conceden 25, 10 y 5.
+- **Skins:** el príncipe clásico usa Brasas. Andrea combate con puños y patadas y cuesta 100 monedas. Halfbloodwiz usa espada y cuesta 200 monedas.
 
 ## Controles
 
-Flechas o A/D para moverte. Espacio, W o flecha arriba para saltar dos veces. F o X para disparar. También hay controles táctiles. En la historia, Q cambia de arma, R reintenta y Esc pausa o salta una cinemática.
+Flechas o A/D para moverte. Espacio, W o flecha arriba para el doble salto. F o X para atacar. También hay controles táctiles. En la historia, Q cambia el siguiente ataque de Andrea, R reintenta y Esc pausa o salta una cinemática.
 
 ## Ejecutarlo
 
