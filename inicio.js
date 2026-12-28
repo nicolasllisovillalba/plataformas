@@ -72,7 +72,6 @@ for (const skin of skinCatalog) {
 
 function drawPreview(element, skin, height, elapsed = 0) {
   const painter = element.getContext("2d");
-  if (skin === "blue") height *= .87;
   painter.clearRect(0, 0, element.width, element.height);
   painter.fillStyle = "#18212c77";
   painter.beginPath();
