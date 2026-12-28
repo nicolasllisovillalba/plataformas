@@ -10,7 +10,7 @@ const online = (() => {
   ];
   const cover = [{ x: 325, y: 397, width: 29, bottom: 440 }, { x: 606, y: 397, width: 29, bottom: 440 }];
   const supports = floor.concat(cover);
-  const namespace = "principe-brasas-nicolas-navidad-v2";
+  const namespace = "principe-brasas-nicolas-navidad-v3";
   const totalRounds = 5;
   const secondsPerRound = 40;
   const roundBreak = 2.4;

@@ -252,7 +252,8 @@ function attackGuardian() {
   heroAttack = { id: move.id, age: 0, face, landed: false };
   fireCooldown = move.cooldown;
   if (move.range) {
-    note(move.id === "sword" ? 350 : 178, 0, .13, .025, "triangle", 94);
+    const attackPitch = move.swordStyle === "thrust" ? 470 : move.swordStyle ? 350 : 178;
+    note(attackPitch, 0, .13, .025, "triangle", 94);
     if (saved.skin === "winter") updateWeapon();
   } else {
     playerShots.push({

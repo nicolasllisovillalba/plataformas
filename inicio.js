@@ -72,6 +72,7 @@ for (const skin of skinCatalog) {
 
 function drawPreview(element, skin, height, elapsed = 0) {
   const painter = element.getContext("2d");
+  if (skin === "blue") height *= .87;
   painter.clearRect(0, 0, element.width, element.height);
   painter.fillStyle = "#18212c77";
   painter.beginPath();
@@ -97,7 +98,8 @@ function refreshSkins() {
     drawPreview(preview, card.dataset.skin, card.dataset.skin === "prince" ? 129 : 158);
   }
   $("home-skin-name").textContent = skinCatalog.find(skin => skin.id === saved.skin).name;
-  $("home-weapon").textContent = saved.skin === "winter" ? "Puños y patadas" : equippedMove(saved.skin).name;
+  $("home-weapon").textContent = saved.skin === "winter" ? "Puños y patadas" :
+    saved.skin === "blue" ? "Espada · 3 golpes" : equippedMove(saved.skin).name;
   updateWeapon();
   drawPreview($("home-character"), saved.skin, 226);
 }
